@@ -1,0 +1,20 @@
+# State files (regenerated on run)
+state/
+_sessions/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+
+# Don't ignore attempts or agent_notes - those are the output!
+# !attempts/
+# !agent_notes/
