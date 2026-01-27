@@ -2,13 +2,15 @@
 
 > *"A thousand monkeys typing on a keyboard can eventually speed up a kernel. Or just a few smart monkeys."*
 
-**Parallel agent optimization with in-context continual learning**
+**Swarm optimization for GPU kernels with in-context continual learning**
 
-A dual-agent system for iterative kernel optimization. Two agents explore different approaches simultaneously while sharing learnings through a structured feedback loop. Each attempt's insights are captured, injected into future prompts, and accumulated into a living knowledge base—enabling genuine in-context learning across runs.
+Runs N agents in parallel to optimize your kernels. Each agent explores different approaches while sharing learnings through a structured feedback loop. Insights are captured, injected into future prompts, and accumulated into a living knowledge base—think deep research mode (like Grok DeepSearch or Gemini Deep Think) but for kernel optimization.
+
+**Runs on top of Claude Code CLI** — if you have a Claude subscription, the compute is included.
 
 **Key mechanics:**
-- **Parallel exploration**: Two agents diverge to avoid local optima
-- **Shared memory**: Learnings propagate between agents via injected context
+- **Multi-agent parallelism**: Default 2 agents (easily extensible), diverge to avoid local optima
+- **Shared memory**: Learnings propagate across all agents via injected context
 - **Meta-reflection**: Built-in reasoning checklist prevents common cognitive traps
 - **Structured logging**: CSV + git commits + markdown notes for full reproducibility
 
@@ -41,11 +43,12 @@ A dual-agent system for iterative kernel optimization. Two agents explore differ
 
 ## Features
 
-- **Dual-agent divergence**: Agents explore orthogonal approaches simultaneously, avoiding premature convergence
+- **Swarm exploration**: Agents explore orthogonal approaches simultaneously, avoiding premature convergence
 - **In-context continual learning**: Each attempt's learnings are extracted and injected into subsequent prompts
-- **Cross-agent knowledge transfer**: Agent 1's discoveries appear in Agent 2's context (and vice versa)
+- **Cross-agent knowledge transfer**: All agents share discoveries through injected context
 - **Meta-reasoning injection**: Agents receive a falsifiability checklist to avoid confirmation bias and sunk-cost traps
 - **Structured provenance**: Every attempt produces git commit + CSV row + markdown notes for full audit trail
+- **Zero additional cost**: Runs on Claude Code CLI—uses your existing Claude subscription
 - **Live TUI**: Scatter plots and sparklines show optimization trajectory in real-time
 
 ## Quick Start
