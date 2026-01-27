@@ -3,10 +3,10 @@
 ralph_tui: minimal 2-agent dashboard for ralph_loop.
 
 Primary data source:
-  - ./state/agent_{1,2}_live.jsonl (written by stream_codex_events.py)
+  - triton_attempts/state/agent_{1,2}_live.jsonl (written by stream_codex_events.py)
 
 Fallback (if live feed missing/empty):
-  - ./_sessions/agent_{1,2}_stdout.log (human-readable stream logs)
+  - triton_attempts/_sessions/agent_{1,2}_stdout.log (human-readable stream logs)
 """
 
 from __future__ import annotations
@@ -29,17 +29,17 @@ try:
 except ModuleNotFoundError:  # pragma: no cover
     print("Missing dependency: textual")
     print("Install:")
-    print("  python3 -m pip install -r ./requirements_tui.txt")
+    print("  python3 -m pip install -r triton_attempts/requirements_tui.txt")
     try:
         venv_py = Path(".venv/bin/python")
         if venv_py.exists():
             print("Tip: you have a local venv at `.venv/`.")
             print("Run the TUI with:")
-            print("  ./.venv/bin/python ./ralph_tui.py")
+            print("  ./.venv/bin/python triton_attempts/ralph_tui.py")
             print("Or install into that venv with:")
-            print("  ./.venv/bin/python -m pip install -r ./requirements_tui.txt")
+            print("  ./.venv/bin/python -m pip install -r triton_attempts/requirements_tui.txt")
             print("If you use uv:")
-            print("  uv pip install -r ./requirements_tui.txt")
+            print("  uv pip install -r triton_attempts/requirements_tui.txt")
     except Exception:
         pass
     raise SystemExit(2)
@@ -99,8 +99,8 @@ def _strip_ansi(text: str) -> str:
 
 def _render_scatter_plot(
     kernel_data: dict[str, list[tuple[int, float]]],  # kernel -> [(try_idx, speed_ms), ...]
-    width: int = 60,
-    height: int = 12,
+    width: int = 70,
+    height: int = 10,
 ) -> str:
     """Render a scatter plot of speed vs attempt index using plotext (braille mode)."""
     if not PLOTEXT_AVAILABLE or not kernel_data:
@@ -112,22 +112,43 @@ def _render_scatter_plot(
     _plt.plotsize(width, height)
     _plt.theme("clear")  # No colors - avoids ANSI conflicts with Rich
 
+    # Collect all y values to filter outliers
+    all_y = []
+    for data in kernel_data.values():
+        all_y.extend([d[1] for d in data])
+
+    if not all_y:
+        return ""
+
+    # Remove outliers: use IQR method to set y-axis limits
+    all_y_sorted = sorted(all_y)
+    n = len(all_y_sorted)
+    q1 = all_y_sorted[n // 4] if n >= 4 else all_y_sorted[0]
+    q3 = all_y_sorted[(3 * n) // 4] if n >= 4 else all_y_sorted[-1]
+    iqr = q3 - q1
+    y_min = max(0, q1 - 1.5 * iqr)
+    y_max = q3 + 1.5 * iqr
+
+    # Ensure we show at least the best value
+    y_min = min(y_min, min(all_y) * 0.95)
+    y_max = max(y_max, min(all_y) * 1.3)  # Show at least 30% above best
+
     # Use different markers instead of colors (since we disabled colors)
-    markers = ["braille", "dot", "hd", "fhd", "heart", "star"]
+    markers = ["braille", "dot", "hd", "fhd"]
 
     for i, (kernel, data) in enumerate(sorted(kernel_data.items())):
         if not data:
             continue
-        x = [d[0] for d in data]  # try index
-        y = [d[1] for d in data]  # speed in ms
+        x = [d[0] for d in data]
+        y = [d[1] for d in data]
         marker = markers[i % len(markers)]
-        # Use short kernel name for legend
-        short_name = kernel.split("_")[0][:8] if "_" in kernel else kernel[:8]
-        _plt.scatter(x, y, label=short_name, marker=marker)
+        # No label - legend overlaps with data
+        _plt.scatter(x, y, marker=marker)
 
     _plt.xlabel("attempt")
     _plt.ylabel("ms")
-    _plt.title("Speed by Attempt (lower=better)")
+    _plt.ylim(y_min, y_max)  # Apply outlier-filtered limits
+    _plt.title("Speed (lower=better)")
 
     # Build the plot string and strip any remaining ANSI codes
     result = _plt.build()
@@ -417,22 +438,22 @@ class GlobalPanel(Static):
                     color = "red"
                 lines.append(f"  {kernel:<24} [{color}]{spark}[/{color}]  best={best:.4f}  last={latest:.4f}  n={len(speeds)}")
 
-        # Last 3 CSV rows - formatted table
+        # Last 3 CSV rows - formatted table (wide)
         lines.append("")
         lines.append("[bold]Last 3 attempts[/bold]")
         if not self.csv_rows:
             lines.append("  [dim](none)[/dim]")
         else:
-            # Header
-            lines.append(f"  {'kernel':<24} {'agent':>5} {'try':>4} {'speed':>8}  description")
-            lines.append(f"  {'-'*24} {'-'*5} {'-'*4} {'-'*8}  {'-'*40}")
+            # Header - wider columns
+            lines.append(f"  {'kernel':<20} {'a':>2} {'try':>3} {'speed':>7}  description")
+            lines.append(f"  {'-'*20} {'-'*2} {'-'*3} {'-'*7}  {'-'*70}")
             for row in self.csv_rows:
-                kernel = row.get("kernel_name", "?")[:24]
+                kernel = row.get("kernel_name", "?")[:20]
                 agent = row.get("agent_id", "?")
                 try_id = row.get("try_id", "?")
                 speed = row.get("speed_ms", "?")
-                desc = row.get("short_description", "")[:50]
-                lines.append(f"  {kernel:<24} {agent:>5} {try_id:>4} {speed:>8}  {desc}")
+                desc = row.get("short_description", "")[:80]  # Much wider
+                lines.append(f"  {kernel:<20} {agent:>2} {try_id:>3} {speed:>7}  {desc}")
 
         lines.append("")
         return "\n".join(lines)
@@ -541,7 +562,7 @@ class RalphTUI(App):
     def _looks_like_ralph_loop(self, cmdline: str) -> bool:
         if not cmdline:
             return False
-        return "ralph_loop.sh" in cmdline or "./ralph_loop.sh" in cmdline
+        return "ralph_loop.sh" in cmdline or "triton_attempts/ralph_loop.sh" in cmdline
 
     def _pid_alive(self, pid: int) -> bool:
         try:
@@ -621,7 +642,7 @@ class RalphTUI(App):
         # If the pid is stale, clean it up and exit (common if the loop crashed or was killed elsewhere).
         if not self._pid_alive(pid):
             # Still proactively kill any in-repo Codex agent processes so they don't keep spending tokens.
-            extra = self._repo_process_pids(match_any=("./run_agent_loop.sh", "codex exec"))
+            extra = self._repo_process_pids(match_any=("triton_attempts/run_agent_loop.sh", "codex exec"))
             if extra:
                 self._set_status(f"Loop pid {pid} is stale; stopping {len(extra)} agent processes…")
                 self._kill_pids(extra, signal.SIGTERM)
@@ -671,7 +692,7 @@ class RalphTUI(App):
             return
 
         # Stop any in-repo Codex agent processes quickly to avoid token spend.
-        extra = self._repo_process_pids(match_any=("./run_agent_loop.sh", "codex exec"))
+        extra = self._repo_process_pids(match_any=("triton_attempts/run_agent_loop.sh", "codex exec"))
         if extra:
             self._kill_pids(extra, signal.SIGTERM)
 
@@ -714,7 +735,7 @@ class RalphTUI(App):
             pass
 
         if self._pid_alive(pid):
-            self._set_status(f"Failed to stop pid {pid}. You may need: ././reset_state.sh --all")
+            self._set_status(f"Failed to stop pid {pid}. You may need: ./triton_attempts/reset_state.sh --all")
             await sleep(1.2)
         else:
             self._set_status(f"Stopped ralph_loop pid {pid}.")

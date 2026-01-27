@@ -1,4 +1,6 @@
-# kernel-loop
+# triton-monkeys 🐒
+
+> *"A thousand monkeys typing on a keyboard can eventually speed up a kernel. Or just a few smart monkeys."*
 
 **Parallel agent optimization with in-context continual learning**
 
