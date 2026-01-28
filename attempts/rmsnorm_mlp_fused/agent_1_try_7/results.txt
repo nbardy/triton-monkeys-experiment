@@ -1,0 +1,61 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-laozZIJidYvTwIlzUhQghz
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_mlp_fused/agen
+│   t_1_try_7/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_mlp_fused/agen
+│   t_1_try_7
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[bench-shape] B=104 S=9 D=1152 out=4608 dtype=torch.bfloat16 iters=60 warmup=15 repeats=3 mlp_ratio=2.0
+/usr/local/lib/python3.11/site-packages/torch/autograd/graph.py:865: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:330.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[correctness bf16] diffs vs torch
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=3.125e-02 mean=4.347e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[bench]            pytorch  fwd=0.1276 ms  bwd=0.3874 ms  total=0.5149 ms
+[bench]        triton_cfg0  fwd=0.1527 ms  bwd=0.3045 ms  total=0.4572 ms
+  cfg0: {'block_m': 64, 'block_n': 64, 'block_k': 64, 'num_warps': 4, 'num_stages': 2}
+[bench]        triton_cfg1  fwd=0.1322 ms  bwd=0.3241 ms  total=0.4564 ms
+  cfg1: {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2}
+[bench]        triton_cfg2  fwd=0.1497 ms  bwd=0.3081 ms  total=0.4578 ms
+  cfg2: {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3}
+[bench]        triton_cfg3  fwd=0.1636 ms  bwd=0.3236 ms  total=0.4872 ms
+  cfg3: {'block_m': 64, 'block_n': 256, 'block_k': 64, 'num_warps': 8, 'num_stages': 3}
+[bench]        triton_cfg4  fwd=0.1618 ms  bwd=0.3039 ms  total=0.4656 ms
+  cfg4: {'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3}
+
+[best_cfg] {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2}
+[ratio] speedup_total=1.128x
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[bench-shape] B=1 S=936 D=1152 out=4608 dtype=torch.bfloat16 iters=60 warmup=15 repeats=3 mlp_ratio=2.0
+[correctness bf16] diffs vs torch
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=3.125e-02 mean=4.347e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[bench]            pytorch  fwd=0.1350 ms  bwd=0.3958 ms  total=0.5313 ms
+[bench]        triton_cfg0  fwd=0.1506 ms  bwd=0.3051 ms  total=0.4565 ms
+  cfg0: {'block_m': 64, 'block_n': 64, 'block_k': 64, 'num_warps': 4, 'num_stages': 2}
+[bench]        triton_cfg1  fwd=0.1323 ms  bwd=0.3246 ms  total=0.4569 ms
+  cfg1: {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2}
+[bench]        triton_cfg2  fwd=0.1472 ms  bwd=0.3043 ms  total=0.4516 ms
+  cfg2: {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3}
+[bench]        triton_cfg3  fwd=0.1594 ms  bwd=0.3034 ms  total=0.4650 ms
+  cfg3: {'block_m': 64, 'block_n': 256, 'block_k': 64, 'num_warps': 8, 'num_stages': 3}
+[bench]        triton_cfg4  fwd=0.1622 ms  bwd=0.2981 ms  total=0.4604 ms
+  cfg4: {'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3}
+
+[best_cfg] {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3}
+[ratio] speedup_total=1.177x
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-laozZIJidYvTwIlzUhQghz

@@ -1,0 +1,115 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-0MVkeYb3cNr7R237sJaB25
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_mlp_fused/agen
+│   t_2_try_46/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_mlp_fused/agen
+│   t_2_try_46
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[bench-shape] B=104 S=9 D=1152 out=4608 dtype=torch.bfloat16 iters=40 warmup=10 repeats=2 mlp_ratio=2.0
+
+[correctness] cfg0
+/usr/local/lib/python3.11/site-packages/torch/autograd/graph.py:865: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:330.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+Traceback (most recent call last):
+  File "/pkg/modal/_runtime/container_io_manager.py", line 778, in handle_input_exception
+    yield
+  File "/pkg/modal/_container_entrypoint.py", line 243, in run_input_sync
+    res = io_context.call_finalized_function()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/pkg/modal/_runtime/container_io_manager.py", line 197, in call_finalized_function
+    res = self.finalized_function.callable(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/bench_modal.py", line 377, in run
+    return run_case(cfgs)
+           ^^^^^^^^^^^^^^
+  File "/root/bench_modal.py", line 346, in run_case
+    check_correctness(cfgs_to_sweep[0])
+  File "/root/bench_modal.py", line 288, in check_correctness
+    dx_fused, dw_fused, dg_fused, db_fused = torch.autograd.grad(
+                                             ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/torch/autograd/__init__.py", line 515, in grad
+    result = _engine_run_backward(
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/site-packages/torch/autograd/graph.py", line 865, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: function _RMSNormLinearFnBackward returned an incorrect number of gradients (expected 15, got 14)
+Stopping app - uncaught exception raised locally: RuntimeError('function _RMSNormLinearFnBackward returned an incorrect number of gradients (expected 15, got 14)').
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_mlp_fused/agen │
+│ t_2_try_46/bench_modal.py:386 in main                                        │
+│                                                                              │
+│   385 │   │   return                                                         │
+│ ❱ 386 │   run.remote(shape=shape, iters=iters, warmup=warmup, repeats=repeat │
+│   387                                                                        │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_object.py:304 in wrapped   │
+│                                                                              │
+│   303 │   │   await self.hydrate()                                           │
+│ ❱ 304 │   │   return await method(self, *args, **kwargs)                     │
+│   305                                                                        │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_functions.py:1722 in       │
+│ remote                                                                       │
+│                                                                              │
+│   1721 │   │                                                                 │
+│ ❱ 1722 │   │   return await self._call_function(args, kwargs)                │
+│   1723                                                                       │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_functions.py:1666 in       │
+│ _call_function                                                               │
+│                                                                              │
+│   1665 │   │                                                                 │
+│ ❱ 1666 │   │   return await invocation.run_function()                        │
+│   1667                                                                       │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_functions.py:300 in        │
+│ run_function                                                                 │
+│                                                                              │
+│    299 │   │   │   item = await self._get_single_output()                    │
+│ ❱  300 │   │   │   return await _process_result(item.result, item.data_forma │
+│    301                                                                       │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_utils/function_utils.py:51 │
+│ 8 in _process_result                                                         │
+│                                                                              │
+│   517 │   │   │                                                              │
+│ ❱ 518 │   │   │   raise exc_with_hints(exc)                                  │
+│   519                                                                        │
+│                                                                              │
+│     ...Remote call to Modal Function (ta-01KFZBGGNMHZAPCPCK5P1QQ9Z7)...      │
+│                                                                              │
+│ /root/bench_modal.py:377 in run                                              │
+│                                                                              │
+│ ❱ 377 return run_case(cfgs)                                                  │
+│                                                                              │
+│                                                                              │
+│ /root/bench_modal.py:346 in run_case                                         │
+│                                                                              │
+│ ❱ 346 check_correctness(cfgs_to_sweep[0])                                    │
+│                                                                              │
+│                                                                              │
+│ /root/bench_modal.py:288 in check_correctness                                │
+│                                                                              │
+│ ❱ 288 dx_fused, dw_fused, dg_fused, db_fused = torch.autograd.grad(          │
+│                                                                              │
+│                                                                              │
+│ /usr/local/lib/python3.11/site-packages/torch/autograd/__init__.py:515 in    │
+│ grad                                                                         │
+│                                                                              │
+│ ❱ 515 result = _engine_run_backward(                                         │
+│                                                                              │
+│                                                                              │
+│ /usr/local/lib/python3.11/site-packages/torch/autograd/graph.py:865 in       │
+│ _engine_run_backward                                                         │
+│                                                                              │
+│ ❱ 865 return Variable._execution_engine.run_backward(  # Calls into the C++  │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+RuntimeError: function _RMSNormLinearFnBackward returned an incorrect number of 
+gradients (expected 15, got 14)

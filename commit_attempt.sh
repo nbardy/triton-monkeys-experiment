@@ -25,12 +25,11 @@ if [[ -z "${AGENT_ID}" || -z "${TRY_ID}" || -z "${KERNEL_NAME}" || -z "${SPEED_M
   exit 2
 fi
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ATTEMPTS_DIR="${ROOT_DIR}/triton_attempts"
-STATE_DIR="${ATTEMPTS_DIR}/state"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STATE_DIR="${ROOT_DIR}/state"
 LOCK_DIR="${STATE_DIR}/git_lock"
-LOGS_CSV="${ATTEMPTS_DIR}/logs.csv"
-LEARNINGS_MD="${ATTEMPTS_DIR}/TRITON_LEARNINGS.md"
+LOGS_CSV="${ROOT_DIR}/logs.csv"
+LEARNINGS_MD="${ROOT_DIR}/config/learnings.md"
 
 cd "${ROOT_DIR}"
 mkdir -p "${STATE_DIR}"
@@ -217,7 +216,7 @@ fi
 # Stage only allowed paths (attempt dir + note + logs).
 git add "${attempt_dir}" "${NOTE_FILE}" "${LOGS_CSV}" "${LEARNINGS_MD}"
 
-msg="triton_attempts: agent${AGENT_ID} try${TRY_ID} ${KERNEL_NAME} (${SPEED_MS} ms)"
+msg="triton: agent${AGENT_ID} try${TRY_ID} ${KERNEL_NAME} (${SPEED_MS} ms)"
 # Commit only the attempt artifacts (ignore unrelated staged changes).
 git -c commit.gpgsign=false commit --only -m "${msg}" -- "${attempt_dir}" "${NOTE_FILE}" "${LOGS_CSV}" "${LEARNINGS_MD}" >/dev/null
 

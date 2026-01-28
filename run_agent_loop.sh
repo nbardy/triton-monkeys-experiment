@@ -1,27 +1,50 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Usage: run_agent_loop.sh <agent_id> <num_iters> [--backend claude|codex]
+
 AGENT_ID="${1:-}"
 NUM_ITERS="${2:-}"
+shift 2 || true
+
+# Parse optional flags
+BACKEND="${RALPH_BACKEND:-codex}"
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --backend)
+      BACKEND="$2"
+      shift 2
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
 
 if [[ -z "${AGENT_ID}" || -z "${NUM_ITERS}" ]]; then
-  echo "Usage: $(basename "$0") <agent_id> <num_iters>"
+  echo "Usage: $(basename "$0") <agent_id> <num_iters> [--backend claude|codex]"
   exit 2
 fi
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ATTEMPTS_DIR="${ROOT_DIR}"
-STATE_DIR="${ATTEMPTS_DIR}/state"
-SESSIONS_DIR="${ATTEMPTS_DIR}/_sessions"
-NOTES_DIR="${ATTEMPTS_DIR}/agent_notes"
+if [[ "${BACKEND}" != "claude" && "${BACKEND}" != "codex" ]]; then
+  echo "ERROR: --backend must be 'claude' or 'codex', got '${BACKEND}'"
+  exit 2
+fi
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STATE_DIR="${ROOT_DIR}/state"
+SESSIONS_DIR="${ROOT_DIR}/_sessions"
+NOTES_DIR="${ROOT_DIR}/agent_notes"
 PROMPT_TEMPLATE="${ROOT_DIR}/config/prompt_template.md"
 
-MODEL="${CODEX_MODEL:-gpt-5.2}"
+# Backend-specific defaults
+if [[ "${BACKEND}" == "claude" ]]; then
+  MODEL="${CLAUDE_MODEL:-opus}"
+else
+  MODEL="${CODEX_MODEL:-gpt-5.2}"
+fi
+
 SLEEP_SECS="${RALPH_SLEEP_SECS:-2}"
-# NOTE: read-only sandbox blocks Modal networking and file writes (even under --add-dir).
-# We default to workspace-write so agents can:
-# - write under ./
-# - run `modal ...` commands (network)
 SANDBOX_MODE="${RALPH_SANDBOX_MODE:-workspace-write}"
 CONTEXT_LINES="${RALPH_CONTEXT_LINES:-120}"
 INJECT_CONTEXT="${RALPH_INJECT_CONTEXT:-1}"
@@ -51,41 +74,53 @@ for _ in $(seq 1 "${NUM_ITERS}"); do
   stream_file="${session_dir}/stream.txt"
   last_msg_file="${session_dir}/last_message.txt"
 
-  # Ensure artifacts exist even if Codex crashes early.
+  # Ensure artifacts exist even if agent crashes early.
   : > "${stderr_file}"
   : > "${last_msg_file}"
 
+  # Build prompt
   {
     echo "# ralph_loop metadata"
     echo
     echo "- AGENT_ID: ${AGENT_ID}"
     echo "- TRY_ID: ${try_id}"
     echo "- NOTE_PATH: ${note_path#${ROOT_DIR}/}"
-    echo "- ATTEMPTS_ROOT: ./"
+    echo "- BACKEND: ${BACKEND}"
     echo
     cat "${PROMPT_TEMPLATE}"
 
     if [[ "${INJECT_CONTEXT}" == "1" ]]; then
       echo
       echo "## Auto-injected context (skip tool reads unless needed)"
+
+      # Inject files listed in config/context_files.txt (if it exists)
+      context_list="${ROOT_DIR}/config/context_files.txt"
+      if [[ -f "${context_list}" ]]; then
+        while IFS= read -r cfile || [[ -n "${cfile}" ]]; do
+          # Skip empty lines and comments
+          [[ -z "${cfile}" || "${cfile}" == \#* ]] && continue
+          # Resolve relative to ROOT_DIR
+          if [[ "${cfile}" != /* ]]; then
+            cfile="${ROOT_DIR}/${cfile}"
+          fi
+          if [[ -f "${cfile}" ]]; then
+            echo
+            echo "### ${cfile#${ROOT_DIR}/} (head)"
+            sed -n "1,${CONTEXT_LINES}p" "${cfile}" 2>/dev/null || true
+          fi
+        done < "${context_list}"
+      fi
+
+      # Always inject learnings if it exists
       echo
-      echo "### SANA_TILED_SPEEDUP_PLAN.md (head)"
-      sed -n "1,${CONTEXT_LINES}p" "${ROOT_DIR}/SANA_TILED_SPEEDUP_PLAN.md" 2>/dev/null || true
-      echo
-      echo "### TRITON_OPTIMIZATION_HANDOFF.md (head)"
-      sed -n "1,${CONTEXT_LINES}p" "${ROOT_DIR}/TRITON_OPTIMIZATION_HANDOFF.md" 2>/dev/null || true
-      echo
-      echo "### agent_notes/2026-01-22_baseline_tiled_speed.md (head)"
-      sed -n "1,${CONTEXT_LINES}p" "${ROOT_DIR}/agent_notes/2026-01-22_baseline_tiled_speed.md" 2>/dev/null || true
-      echo
-      echo "### ./TRITON_LEARNINGS.md (head)"
-      sed -n "1,${CONTEXT_LINES}p" "${ATTEMPTS_DIR}/TRITON_LEARNINGS.md" 2>/dev/null || true
+      echo "### config/learnings.md (head)"
+      sed -n "1,${CONTEXT_LINES}p" "${ROOT_DIR}/config/learnings.md" 2>/dev/null || true
       echo
       echo "### ./logs.csv (tail)"
-      tail -n 20 "${ATTEMPTS_DIR}/logs.csv" 2>/dev/null || true
+      tail -n 20 "${ROOT_DIR}/logs.csv" 2>/dev/null || true
       echo
       echo "### ./logs.csv (best per kernel; lower is better)"
-      python3 - "${ATTEMPTS_DIR}/logs.csv" <<'PY' 2>/dev/null || true
+      python3 - "${ROOT_DIR}/logs.csv" <<'PY' 2>/dev/null || true
 import csv
 import sys
 from pathlib import Path
@@ -127,34 +162,49 @@ PY
     fi
   } > "${prompt_file}"
 
-  echo "try ${try_id} @ ${ts} (model=${MODEL})"
+  echo "[${BACKEND}] try ${try_id} @ ${ts} (model=${MODEL})"
   echo "session: ${session_dir#${ROOT_DIR}/}"
   echo "note: ${note_path#${ROOT_DIR}/}"
 
   set +e
-  # Read prompt from stdin. Write JSONL events + last message for debugging.
-  # Also stream a human-readable view of tool calls to stdout for live monitoring.
-  cmd=(codex exec -m "${MODEL}" -s "${SANDBOX_MODE}" -C "${ROOT_DIR}")
-  cmd+=(-c sandbox_workspace_write.network_access=true)
-  if [[ -n "${REASONING_EFFORT}" ]]; then
-    cmd+=(-c "model_reasoning_effort=\"${REASONING_EFFORT}\"")
-  fi
-  cmd+=(--add-dir "${ATTEMPTS_DIR}")
-  cmd+=(--add-dir "${ROOT_DIR}/.git")
-  cmd+=(--json -o "${last_msg_file}")
 
-  AGENT_ID="${AGENT_ID}" TRY_ID="${try_id}" NOTE_PATH="${note_path#${ROOT_DIR}/}" \
-    "${cmd[@]}" < "${prompt_file}" 2> "${stderr_file}" \
-    | tee "${events_file}" \
-    | python3 -u "${ATTEMPTS_DIR}/stream_codex_events.py" \
-        --agent "${AGENT_ID}" \
-        --try-id "${try_id}" \
-        --note-path "${note_path#${ROOT_DIR}/}" \
-        --last-message-path "${last_msg_file}" \
-        --stderr-path "${stderr_file}" \
-        --live-jsonl "${STATE_DIR}/agent_${AGENT_ID}_live.jsonl" \
-    | tee "${stream_file}"
-  exit_code="${PIPESTATUS[0]}"
+  if [[ "${BACKEND}" == "claude" ]]; then
+    # === CLAUDE BACKEND ===
+    claude -p \
+      --model "${MODEL}" \
+      --dangerously-skip-permissions \
+      --output-format stream-json \
+      < "${prompt_file}" 2> "${stderr_file}" \
+      | tee "${events_file}" \
+      | python3 -u "${ROOT_DIR}/parse_claude_stream.py" \
+      | tee "${stream_file}"
+    exit_code="${PIPESTATUS[0]}"
+
+  else
+    # === CODEX BACKEND ===
+    cmd=(codex exec -m "${MODEL}" -s "${SANDBOX_MODE}" -C "${ROOT_DIR}")
+    cmd+=(-c sandbox_workspace_write.network_access=true)
+    if [[ -n "${REASONING_EFFORT}" ]]; then
+      cmd+=(-c "model_reasoning_effort=\"${REASONING_EFFORT}\"")
+    fi
+    cmd+=(--add-dir "${ROOT_DIR}")
+    cmd+=(--add-dir "${ROOT_DIR}/.git")
+    cmd+=(--json -o "${last_msg_file}")
+
+    AGENT_ID="${AGENT_ID}" TRY_ID="${try_id}" NOTE_PATH="${note_path#${ROOT_DIR}/}" \
+      "${cmd[@]}" < "${prompt_file}" 2> "${stderr_file}" \
+      | tee "${events_file}" \
+      | python3 -u "${ROOT_DIR}/stream_codex_events.py" \
+          --agent "${AGENT_ID}" \
+          --try-id "${try_id}" \
+          --note-path "${note_path#${ROOT_DIR}/}" \
+          --last-message-path "${last_msg_file}" \
+          --stderr-path "${stderr_file}" \
+          --live-jsonl "${STATE_DIR}/agent_${AGENT_ID}_live.jsonl" \
+      | tee "${stream_file}"
+    exit_code="${PIPESTATUS[0]}"
+  fi
+
   set -e
 
   if [[ ! -f "${note_path}" ]]; then
@@ -163,7 +213,7 @@ PY
       echo
       echo "**Date:** ${ts}"
       echo
-      echo "Codex exit code: ${exit_code}"
+      echo "${BACKEND} exit code: ${exit_code}"
       echo
       echo "Session: ${session_dir#${ROOT_DIR}/}"
       echo

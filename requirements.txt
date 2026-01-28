@@ -1,2 +1,5 @@
 textual>=0.58.0
 plotext>=5.2.8
+textual-image>=0.6.0
+matplotlib>=3.8.0
+pillow>=10.0.0

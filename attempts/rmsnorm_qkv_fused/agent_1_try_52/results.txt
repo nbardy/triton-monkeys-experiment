@@ -1,0 +1,145 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-q4tlsMF7w1MBO26XNuTnkE
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_qkv_fused/agen
+│   t_1_try_52/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_qkv_fused/agen
+│   t_1_try_52
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[bench-shape] B=104 S=9 D=1152 out=1728 dtype=torch.bfloat16 iters=60 warmup=15 repeats=3
+[flags] bias_mode=none
+[cfg] {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True}
+[sweep] bwd_block_m=(16, 32, 64, 128)
+
+[case] qkv_bias=False
+[bench]            pytorch  fwd=0.1351 ms  bwd=0.3830 ms  total=0.5181 ms
+[correctness bf16 bwd_block_m=16] dy_seed=0
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=3.052e-05 mean=2.649e-08
+[bench]     triton_bwd_m16  fwd=0.1233 ms  bwd=0.3318 ms  total=0.4542 ms
+[correctness bf16 bwd_block_m=32] dy_seed=0
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[bench]     triton_bwd_m32  fwd=0.1217 ms  bwd=0.3197 ms  total=0.4396 ms
+[correctness bf16 bwd_block_m=64] dy_seed=0
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=3.052e-05 mean=2.649e-08
+[bench]     triton_bwd_m64  fwd=0.1231 ms  bwd=0.3326 ms  total=0.4580 ms
+[modal-client] 2026-01-27T20:42:47+0800 Loop attempt for _run_app.<locals>.heartbeat failed
+Traceback (most recent call last):
+  File "/opt/homebrew/lib/python3.13/site-packages/modal/_utils/async_utils.py", line 205, in loop_coro
+    await asyncio.wait_for(async_f(), timeout=timeout)
+  File "/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/asyncio/tasks.py", line 507, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/opt/homebrew/lib/python3.13/site-packages/modal/runner.py", line 58, in _heartbeat
+    await retry_transient_errors(client.stub.AppHeartbeat, request, attempt_timeout=HEARTBEAT_TIMEOUT)
+  File "/opt/homebrew/lib/python3.13/site-packages/modal/_utils/grpc_utils.py", line 232, in retry_transient_errors
+    raise exc
+  File "/opt/homebrew/lib/python3.13/site-packages/modal/_utils/grpc_utils.py", line 226, in retry_transient_errors
+    return await fn(*args, metadata=attempt_metadata, timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/lib/python3.13/site-packages/grpclib/client.py", line 346, in _raise_for_grpc_status
+    raise GRPCError(status, message, details)
+grpclib.exceptions.GRPCError: (<Status.FAILED_PRECONDITION: 9>, 'App state is APP_STATE_STOPPED', None)
+[correctness bf16 bwd_block_m=128] dy_seed=0
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=3.052e-05 mean=2.649e-08
+[bench]    triton_bwd_m128  fwd=0.0348 ms  bwd=0.7876 ms  total=0.8223 ms
+[best] bwd_block_m=32 total_ms=0.4396
+[correctness bf16 bwd_block_m=32] dy_seed=0
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[correctness bf16 bwd_block_m=32] dy_seed=1
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=3.804e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[correctness bf16 bwd_block_m=32] dy_seed=2
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=1.159e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[ratio] best_speedup_total=1.179x
+Stopping app - local client disconnected. Use `modal run --detach` to keep apps running even if your local client disconnects.
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_qkv_fused/agen │
+│ t_1_try_52/bench_modal.py:312 in main                                        │
+│                                                                              │
+│   311 │   else:                                                              │
+│ ❱ 312 │   │   run.remote(shape=shape, iters=iters, warmup=warmup, repeats=re │
+│   313                                                                        │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_object.py:304 in wrapped   │
+│                                                                              │
+│   303 │   │   await self.hydrate()                                           │
+│ ❱ 304 │   │   return await method(self, *args, **kwargs)                     │
+│   305                                                                        │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_functions.py:1722 in       │
+│ remote                                                                       │
+│                                                                              │
+│   1721 │   │                                                                 │
+│ ❱ 1722 │   │   return await self._call_function(args, kwargs)                │
+│   1723                                                                       │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_functions.py:1666 in       │
+│ _call_function                                                               │
+│                                                                              │
+│   1665 │   │                                                                 │
+│ ❱ 1666 │   │   return await invocation.run_function()                        │
+│   1667                                                                       │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_functions.py:299 in        │
+│ run_function                                                                 │
+│                                                                              │
+│    298 │   │   ):                                                            │
+│ ❱  299 │   │   │   item = await self._get_single_output()                    │
+│    300 │   │   │   return await _process_result(item.result, item.data_forma │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_functions.py:280 in        │
+│ _get_single_output                                                           │
+│                                                                              │
+│    279 │   │   item: api_pb2.FunctionGetOutputsItem = (                      │
+│ ❱  280 │   │   │   await self.pop_function_call_outputs(                     │
+│    281 │   │   │   │   index=0,                                              │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_functions.py:249 in        │
+│ pop_function_call_outputs                                                    │
+│                                                                              │
+│    248 │   │   │   )                                                         │
+│ ❱  249 │   │   │   response: api_pb2.FunctionGetOutputsResponse = await retr │
+│    250 │   │   │   │   self.stub.FunctionGetOutputs,                         │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_utils/grpc_utils.py:232 in │
+│ retry_transient_errors                                                       │
+│                                                                              │
+│   231 │   │   │   │   else:                                                  │
+│ ❱ 232 │   │   │   │   │   raise exc                                          │
+│   233                                                                        │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/modal/_utils/grpc_utils.py:226 in │
+│ retry_transient_errors                                                       │
+│                                                                              │
+│   225 │   │   try:                                                           │
+│ ❱ 226 │   │   │   return await fn(*args, metadata=attempt_metadata, timeout= │
+│   227 │   │   except (StreamTerminatedError, GRPCError, OSError, asyncio.Tim │
+│                                                                              │
+│ /opt/homebrew/lib/python3.13/site-packages/grpclib/client.py:346 in          │
+│ _raise_for_grpc_status                                                       │
+╰──────────────────────────────────────────────────────────────────────────────╯
+GRPCError: (<Status.FAILED_PRECONDITION: 9>, 'Function call has expired', None)

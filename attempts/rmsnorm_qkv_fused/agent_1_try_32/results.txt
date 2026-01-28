@@ -1,0 +1,113 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-A9EecR0GngNiTLxM4sDWfk
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_qkv_fused/agen
+│   t_1_try_32/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_qkv_fused/agen
+│   t_1_try_32
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[bench-shape] B=104 S=9 D=1152 out=1728 dtype=torch.bfloat16 iters=60 warmup=15 repeats=3
+[flags] bias_mode=both
+
+[case] qkv_bias=False sweep=3
+/usr/local/lib/python3.11/site-packages/torch/autograd/graph.py:865: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:330.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[correctness bf16] dy_seed=0 cfg={'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': True}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=3.052e-05 mean=2.649e-08
+[correctness bf16] dy_seed=1 cfg={'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': True}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=3.804e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[correctness bf16] dy_seed=2 cfg={'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': True}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=1.159e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[bench]            pytorch  fwd=0.1800 ms  bwd=0.5244 ms  total=0.7044 ms
+[bench]        triton_gemm  fwd=0.1365 ms  bwd=0.3895 ms  total=0.5260 ms
+  cfg: {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True}
+[bench]        cublas_fwd0  fwd=0.1635 ms  bwd=0.4142 ms  total=0.5767 ms
+  cfg0: {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+[bench]        cublas_fwd1  fwd=0.1607 ms  bwd=0.3932 ms  total=0.5539 ms
+  cfg1: {'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+[bench]        cublas_fwd2  fwd=0.1603 ms  bwd=0.4024 ms  total=0.5627 ms
+  cfg2: {'block_m': 128, 'block_n': 128, 'block_k': 128, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+[correctness bf16] dy_seed=0 cfg={'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=3.052e-05 mean=2.649e-08
+[correctness bf16] dy_seed=1 cfg={'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=3.804e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[correctness bf16] dy_seed=2 cfg={'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=1.159e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[best_triton_gemm_cfg] {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True}
+[best_cublas_fwd_cfg] {'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+[ratio] triton_gemm_speedup_total=1.339x
+[ratio] cublas_fwd_speedup_total=1.272x
+[ratio] cublas_fwd_vs_triton_gemm=0.950x
+
+[case] qkv_bias=True sweep=1
+[correctness bf16] dy_seed=0 cfg={'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': True}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16] dy_seed=1 cfg={'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': True}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=3.804e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16] dy_seed=2 cfg={'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': True}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=1.159e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[bench]            pytorch  fwd=0.1905 ms  bwd=0.5343 ms  total=0.7247 ms
+[bench]        triton_gemm  fwd=0.1305 ms  bwd=0.4019 ms  total=0.5323 ms
+  cfg: {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True}
+[bench]        cublas_fwd0  fwd=0.1696 ms  bwd=0.4372 ms  total=0.6068 ms
+  cfg0: {'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+[correctness bf16] dy_seed=0 cfg={'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=3.052e-05 mean=2.649e-08
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16] dy_seed=1 cfg={'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=3.804e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16] dy_seed=2 cfg={'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=1.159e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[best_triton_gemm_cfg] {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True}
+[best_cublas_fwd_cfg] {'block_m': 128, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True, 'use_triton_gemm': False}
+[ratio] triton_gemm_speedup_total=1.361x
+[ratio] cublas_fwd_speedup_total=1.194x
+[ratio] cublas_fwd_vs_triton_gemm=0.877x
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-A9EecR0GngNiTLxM4sDWfk

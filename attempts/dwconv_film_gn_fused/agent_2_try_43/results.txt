@@ -1,0 +1,50 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-vbaYtbN7nWmyBq8UFJJCQ2
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/dwconv_film_gn_fused/a
+│   gent_2_try_43/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/dwconv_film_gn_fused/a
+│   gent_2_try_43
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[shape] B=1 C=384 H=96 W=96 groups=32 dtype=torch.bfloat16 eps=1e-06
+[timing] iters=40 warmup=10 repeats=3
+[gn_only] out diff: max=3.125e-02 mean=1.061e-03
+
+[case] groupnorm+film
+
+[correctness] groupnorm+film cfg={'bwd_block_hw': 256, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+  grad dtypes: scale_ref=torch.bfloat16 scale_tri=torch.bfloat16
+  out:    max=1.250e-01 mean=2.822e-03
+  dx:     max=1.562e-02 mean=2.119e-03
+  dscale: max=1.400e+01 mean=4.546e+00
+  dshift: max=0.000e+00 mean=0.000e+00
+[bench]            pytorch  fwd=0.1604  bwd=0.3760  total=0.5363 ms
+[bench]        triton_cfg0  fwd=0.2370  bwd=0.4590  total=0.6960 ms
+  cfg0: {'bwd_block_hw': 256, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+[bench]        triton_cfg1  fwd=0.2453  bwd=0.4598  total=0.7051 ms
+  cfg1: {'bwd_block_hw': 512, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+[best_cfg] {'bwd_block_hw': 256, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+[ratio] speedup_total=0.771x
+
+[case] dwconv + (gn+film)
+
+[correctness] dwconv + (gn+film) cfg={'bwd_block_hw': 256, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+  grad dtypes: scale_ref=torch.bfloat16 scale_tri=torch.bfloat16
+  out:    max=1.875e-01 mean=2.750e-03
+  dx:     max=3.125e-02 mean=1.938e-03
+  dscale: max=2.000e+00 mean=2.966e-01
+  dshift: max=0.000e+00 mean=0.000e+00
+[bench]            pytorch  fwd=0.1616  bwd=0.4254  total=0.5870 ms
+[bench]        triton_cfg0  fwd=0.2607  bwd=0.5330  total=0.7937 ms
+  cfg0: {'bwd_block_hw': 256, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+[bench]        triton_cfg1  fwd=0.2581  bwd=0.5395  total=0.7976 ms
+  cfg1: {'bwd_block_hw': 512, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+[best_cfg] {'bwd_block_hw': 256, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+[ratio] speedup_total=0.740x
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-vbaYtbN7nWmyBq8UFJJCQ2

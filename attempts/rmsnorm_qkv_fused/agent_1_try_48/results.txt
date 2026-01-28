@@ -1,0 +1,102 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-xRCzKQxkNyPkQ7exHPRwzp
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_qkv_fused/agen
+│   t_1_try_48/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_qkv_fused/agen
+│   t_1_try_48
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[bench-shape] B=104 S=9 D=1152 out=1728 dtype=torch.bfloat16 iters=60 warmup=15 repeats=3
+[flags] bias_mode=both
+[cfg] {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 8, 'num_stages': 3, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 4, 'bwd_num_stages': 2, 'use_atomic_dgamma': True}
+
+[case] qkv_bias=False
+/usr/local/lib/python3.11/site-packages/torch/autograd/graph.py:865: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:330.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[correctness bf16 baseline] dy_seed=0
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=3.052e-05 mean=2.649e-08
+[correctness bf16 baseline] dy_seed=1
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=3.804e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[correctness bf16 baseline] dy_seed=2
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=1.159e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[correctness bf16 evict_x] dy_seed=0
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=3.052e-05 mean=2.649e-08
+[correctness bf16 evict_x] dy_seed=1
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=3.804e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[correctness bf16 evict_x] dy_seed=2
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=1.159e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+[bench]            pytorch  fwd=0.1834 ms  bwd=0.5335 ms  total=0.7105 ms
+[bench]        triton_base  fwd=0.1449 ms  bwd=0.4023 ms  total=0.5472 ms
+[bench]     triton_evict_x  fwd=0.1484 ms  bwd=0.4257 ms  total=0.5741 ms
+[ratio] triton_base_speedup_total=1.298x
+[ratio] triton_evict_x_speedup_total=1.238x
+[ratio] evict_x_vs_base_total=0.953x
+
+[case] qkv_bias=True
+[correctness bf16 baseline] dy_seed=0
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=3.052e-05 mean=2.649e-08
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16 baseline] dy_seed=1
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=3.804e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16 baseline] dy_seed=2
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=1.159e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16 evict_x] dy_seed=0
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=7.970e-08
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=3.052e-05 mean=2.649e-08
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16 evict_x] dy_seed=1
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=3.804e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16 evict_x] dy_seed=2
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=6.250e-02 mean=1.159e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[bench]            pytorch  fwd=0.1783 ms  bwd=0.5232 ms  total=0.7020 ms
+[bench]        triton_base  fwd=0.1420 ms  bwd=0.4145 ms  total=0.5532 ms
+[bench]     triton_evict_x  fwd=0.1456 ms  bwd=0.4229 ms  total=0.5686 ms
+[ratio] triton_base_speedup_total=1.269x
+[ratio] triton_evict_x_speedup_total=1.235x
+[ratio] evict_x_vs_base_total=0.973x
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-xRCzKQxkNyPkQ7exHPRwzp

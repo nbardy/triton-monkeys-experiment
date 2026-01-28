@@ -20,8 +20,8 @@ kernel_name="$(printf "%s" "${KERNEL_NAME_RAW}" \
   | tr -cs 'a-z0-9_' '_' \
   | sed -e 's/^_\\+//' -e 's/_\\+$//')"
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ATTEMPT_DIR="${ROOT_DIR}/./${kernel_name}/agent_${AGENT_ID}_try_${TRY_ID}"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ATTEMPT_DIR="${ROOT_DIR}/attempts/${kernel_name}/agent_${AGENT_ID}_try_${TRY_ID}"
 
 mkdir -p "${ATTEMPT_DIR}"
 

@@ -1,0 +1,67 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-5FL8oRbHcnpMCPFx91zD9z
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_mlp_fused/agen
+│   t_1_try_43/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_mlp_fused/agen
+│   t_1_try_43
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[bench-shape] B=104 S=9 D=1152 out=4608 dtype=torch.bfloat16 iters=60 warmup=15 repeats=3 mlp_ratio=2.0
+[cfg] {'block_m': 64, 'block_n': 128, 'block_k': 64, 'num_warps': 4, 'num_stages': 2, 'bwd_block_m': 16, 'bwd_block_k': 256, 'bwd_num_warps': 8, 'bwd_num_stages': 2}
+
+[correctness] fused
+/usr/local/lib/python3.11/site-packages/torch/autograd/graph.py:865: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:330.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[correctness bf16 fused seed=0] diffs vs torch
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=1.467e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16 fused seed=1] diffs vs torch
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=0.000e+00 mean=0.000e+00
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16 fused seed=2] diffs vs torch
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=1.784e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+
+[correctness] hybrid_cublas_fwd
+[correctness bf16 hybrid seed=0] diffs vs torch
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=1.467e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16 hybrid seed=1] diffs vs torch
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=0.000e+00 mean=0.000e+00
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+[correctness bf16 hybrid seed=2] diffs vs torch
+  out:    max=0.000e+00 mean=0.000e+00
+  dx:     max=1.250e-01 mean=1.784e-07
+  dW:     max=0.000e+00 mean=0.000e+00
+  dgamma: max=0.000e+00 mean=0.000e+00
+  dbias:  max=0.000e+00 mean=0.000e+00
+
+[timing]
+[bench]            pytorch  fwd=0.1931 ms  bwd=0.5584 ms  total=0.7568 ms
+[bench]       triton_fused  fwd=0.1669 ms  bwd=0.4435 ms  total=0.6104 ms
+[bench]      hybrid_cublas  fwd=0.1748 ms  bwd=0.4449 ms  total=0.6197 ms
+
+[ratio] fused_speedup_total=1.240x
+[ratio] hybrid_speedup_total=1.221x
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-5FL8oRbHcnpMCPFx91zD9z

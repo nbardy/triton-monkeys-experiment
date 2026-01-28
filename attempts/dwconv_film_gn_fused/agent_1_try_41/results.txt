@@ -1,0 +1,36 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-NO8xpbYXimAgJMHitUcYTx
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/dwconv_film_gn_fused/a
+│   gent_1_try_41/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/dwconv_film_gn_fused/a
+│   gent_1_try_41
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[shape] B=1 C=384 H=96 W=96 groups=32 dtype=torch.bfloat16 eps=1e-06
+[timing] iters=200 warmup=50 repeats=3
+
+[correctness] film_only use_atomic=True
+  out:    max=6.250e-02 mean=1.535e-03
+  grad dtypes: dscale_ref=torch.bfloat16 dscale_tri=torch.bfloat16
+  dxhat:  max=0.000e+00 mean=0.000e+00
+  dscale: max=0.000e+00 mean=0.000e+00 rel_max=0.000e+00
+  dshift: max=0.000e+00 mean=0.000e+00
+
+[correctness] film_only use_atomic=False
+  out:    max=6.250e-02 mean=1.535e-03
+  grad dtypes: dscale_ref=torch.bfloat16 dscale_tri=torch.bfloat16
+  dxhat:  max=0.000e+00 mean=0.000e+00
+  dscale: max=0.000e+00 mean=0.000e+00 rel_max=0.000e+00
+  dshift: max=0.000e+00 mean=0.000e+00
+
+[bench] film_only (forward+backward)
+[bench]          torch  fwd=0.0891  bwd=0.3102  total=0.3993 ms
+[bench]  triton_atomic  fwd=0.1308  bwd=0.3942  total=0.5249 ms
+[bench]  triton_reduce  fwd=0.1334  bwd=0.3711  total=0.5045 ms
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-NO8xpbYXimAgJMHitUcYTx

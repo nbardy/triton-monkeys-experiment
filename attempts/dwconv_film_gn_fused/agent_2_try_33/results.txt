@@ -1,0 +1,68 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-74f1HSKzj3jwxNwVd5YRa3
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/dwconv_film_gn_fused/a
+│   gent_2_try_33/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/dwconv_film_gn_fused/a
+│   gent_2_try_33
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[shape] B=1 C=384 H=96 W=96 groups=32 dtype=torch.bfloat16 eps=1e-06
+[timing] iters=5 warmup=2 repeats=1
+
+[stats] gn_input (x0)
+  mean:        max=1.370e-05 mean=3.382e-06
+  rstd:        max=3.844e-03 mean=1.342e-03
+  dscale_proxy(dy=1)     max=1.403e+01 mean=4.542e+00
+  dscale_proxy(dy=randn) max=1.189e+00 mean=1.685e-01
+
+[stats] gn_input (after dwconv)
+  mean:        max=4.792e-05 mean=8.106e-06
+  rstd:        max=9.414e-04 mean=4.493e-04
+  dscale_proxy(dy=1)     max=1.655e+00 mean=2.864e-01
+  dscale_proxy(dy=randn) max=1.182e+00 mean=1.871e-01
+
+[case] groupnorm+film
+
+[correctness] groupnorm+film cfg={'bwd_block_hw': 256, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+  grad dtypes: scale_ref=torch.bfloat16 scale_tri=torch.bfloat16
+  out:    max=1.250e-01 mean=2.822e-03
+  dx:     max=1.562e-02 mean=2.119e-03
+  dscale: max=1.400e+01 mean=4.546e+00
+  dshift: max=0.000e+00 mean=0.000e+00
+[bench]            pytorch  fwd=0.1504  bwd=0.3615  total=0.5120 ms
+[bench]        triton_cfg0  fwd=0.1571  bwd=0.4005  total=0.5575 ms
+  cfg0: {'bwd_block_hw': 256, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+[bench]        triton_cfg1  fwd=0.1450  bwd=0.3506  total=0.4956 ms
+  cfg1: {'bwd_block_hw': 512, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+
+[correctness] groupnorm+film cfg={'bwd_block_hw': 512, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+  grad dtypes: scale_ref=torch.bfloat16 scale_tri=torch.bfloat16
+  out:    max=1.250e-01 mean=2.822e-03
+  dx:     max=1.562e-02 mean=2.119e-03
+  dscale: max=1.400e+01 mean=4.546e+00
+  dshift: max=0.000e+00 mean=0.000e+00
+[best_cfg] {'bwd_block_hw': 512, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+[ratio] speedup_total=1.033x
+
+[case] dwconv + (gn+film)
+
+[correctness] dwconv + (gn+film) cfg={'bwd_block_hw': 256, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+  grad dtypes: scale_ref=torch.bfloat16 scale_tri=torch.bfloat16
+  out:    max=1.875e-01 mean=2.750e-03
+  dx:     max=3.125e-02 mean=1.938e-03
+  dscale: max=2.000e+00 mean=2.966e-01
+  dshift: max=0.000e+00 mean=0.000e+00
+[bench]            pytorch  fwd=0.1522  bwd=0.4356  total=0.5877 ms
+[bench]        triton_cfg0  fwd=0.1588  bwd=0.4304  total=0.5893 ms
+  cfg0: {'bwd_block_hw': 256, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+[bench]        triton_cfg1  fwd=0.1617  bwd=0.4875  total=0.6491 ms
+  cfg1: {'bwd_block_hw': 512, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+[best_cfg] {'bwd_block_hw': 256, 'bwd_block_c': 32, 'num_warps_bwd': 8}
+[ratio] speedup_total=0.997x
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-74f1HSKzj3jwxNwVd5YRa3

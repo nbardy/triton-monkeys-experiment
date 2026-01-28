@@ -18,19 +18,15 @@ Runs N agents in parallel to optimize your kernels. Each agent explores differen
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ ralph_tui  ~/my-project  2026-01-27 18:45:32                                │
 │                                                                             │
-│ Latest 2 commits                                                            │
-│   a1b2c3d triton: agent2 try12 rmsnorm_qkv (0.5164 ms)                      │
-│   e4f5g6h triton: agent1 try11 rmsnorm_mlp (0.5601 ms)                      │
-│                                                                             │
-│          Speed by Attempt (lower=better)                                    │
-│   0.70 ┤ ⢕⢕ qkv   ⠄        ⠂               │                               │
-│   0.60 ┤ •• mlp       •        •     •     │                               │
-│   0.50 ┤        •           •         •  • │                               │
-│        └───────────────────────────────────┘                                │
-│                                                                             │
-│ Speed by kernel (▁=best ▇=worst)                                            │
+│ Latest 2 commits                              ┌─────────────────────────┐   │
+│   a1b2c3d triton: agent2 try12 rmsnorm (0.51) │   Speed by Attempt      │   │
+│   e4f5g6h triton: agent1 try11 rmsnorm (0.56) │   [matplotlib chart]    │   │
+│                                               │   via Kitty graphics    │   │
+│ Speed by kernel (▁=best ▇=worst)              └─────────────────────────┘   │
 │   rmsnorm_qkv  ▇▆▅▄▃▂▂▁  best=0.5164  n=12                                  │
 │   rmsnorm_mlp  ▆▅▄▃▃▂▁▁  best=0.4516  n=11                                  │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                    ← Agents 1-2 of 4  →  (Ctrl+←/→ to navigate)             │
 ├─────────────────────────────────┬───────────────────────────────────────────┤
 │ AGENT 1  try=11  IDLE           │ AGENT 2  try=12  RUNNING                  │
 │                                 │                                           │
@@ -38,7 +34,7 @@ Runs N agents in parallel to optimize your kernels. Each agent explores differen
 │ [W] ✔ file_change kernel.py     │ [W] ✔ file_change kernel.py               │
 │ [GIT] ✔ commit_attempt.sh       │ [GIT] ✔ commit_attempt.sh                 │
 └─────────────────────────────────┴───────────────────────────────────────────┘
-                            q=Kill+Quit  d=Detach
+                       q=Kill+Quit  d=Detach  Ctrl+←/→=Navigate
 ```
 
 ## Features
@@ -49,7 +45,8 @@ Runs N agents in parallel to optimize your kernels. Each agent explores differen
 - **Meta-reasoning injection**: Agents receive a falsifiability checklist to avoid confirmation bias and sunk-cost traps
 - **Structured provenance**: Every attempt produces git commit + CSV row + markdown notes for full audit trail
 - **Zero additional cost**: Runs on Claude Code CLI—uses your existing Claude subscription
-- **Live TUI**: Scatter plots and sparklines show optimization trajectory in real-time
+- **Live TUI**: Pixel-perfect scatter plots (via Kitty graphics) and sparklines show optimization trajectory in real-time
+- **N-agent support**: Navigate between agent pairs with `Ctrl+←/→`
 
 ## Quick Start
 
@@ -235,6 +232,12 @@ See `docs/META_REASONING_PRINCIPLES.md` for the full framework.
 |-----|--------|
 | `q` | Kill loop and quit |
 | `d` | Detach (quit TUI, keep loop running) |
+| `Ctrl+←` | View previous agent pair |
+| `Ctrl+→` | View next agent pair |
+
+The TUI shows 2 agents at a time. With N agents running, use `Ctrl+←/→` to navigate between pairs (1-2, 2-3, 3-4, etc.).
+
+**Kitty Graphics**: If your terminal supports the [Kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/), the scatter plot will render as a pixel-perfect matplotlib chart.
 
 ## File Structure
 

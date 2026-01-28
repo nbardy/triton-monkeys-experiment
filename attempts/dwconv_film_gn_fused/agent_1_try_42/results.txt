@@ -1,0 +1,42 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-Wdv8WJHD1cV3vqJGSlIjEe
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/dwconv_film_gn_fused/a
+│   gent_1_try_42/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/dwconv_film_gn_fused/a
+│   gent_1_try_42
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[shape] B=1 C=384 H=96 W=96 groups=32 dtype=torch.bfloat16 eps=1e-06
+[timing] iters=30 warmup=10 repeats=1
+
+[diagnostic] xhat mismatch (GN output boundary)
+  xhat: max=3.125e-02 mean=1.061e-03
+
+[correctness] GN+FiLM grads + dscale attribution
+  out:    max=1.250e-01 mean=2.441e-03
+  dx:     max=6.250e-02 mean=1.196e-03
+  dscale: max=2.000e+00 mean=1.980e-01 rel_max=6.711e-03
+  dshift: max=0.000e+00 mean=0.000e+00
+
+[attribution] compare dscale_diff to sum(dy * (xhat_tri - xhat_ref))
+  diff-of-sums (cast-to-bf16): max=0.000e+00 mean=0.000e+00
+  sum-of-diff (no cast):       max=1.580e+00 mean=1.435e-01
+  diff-of-sums vs sum-of-diff:   max=4.170e-01 mean=7.163e-02
+
+[sanity] torch dscale vs manual sum(dy * xhat)
+  torch vs manual bf16-path: max=0.000e+00 mean=0.000e+00
+  torch vs manual fp32-path: max=1.000e+00 mean=1.183e-01
+
+[sanity] triton dscale vs manual bf16-path using groupnorm_xhat(x)
+  triton vs manual bf16-path: max=0.000e+00 mean=0.000e+00
+
+[bench] GN+FiLM forward+backward
+[bench]      torch  fwd=0.1142  bwd=0.2012  total=0.3155 ms
+[bench]     triton  fwd=0.1085  bwd=0.2566  total=0.3652 ms
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-Wdv8WJHD1cV3vqJGSlIjEe

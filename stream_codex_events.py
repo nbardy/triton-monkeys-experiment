@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """
 Stream Codex `--json` events into a compact, human-readable log.
-
-This is meant to be used inside ralph_loop so you can see agents making progress
-in real time without dumping giant JSON blobs to the terminal.
+Clean emoji+color output matching parse_claude_stream.py style.
 """
 
 from __future__ import annotations
@@ -11,15 +9,26 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 
+# Solarized Dark color scheme (24-bit true color)
+class C:
+    BLUE = "\033[38;2;38;139;210m"
+    CYAN = "\033[38;2;42;161;152m"
+    GREEN = "\033[38;2;133;153;0m"
+    YELLOW = "\033[38;2;181;137;0m"
+    ORANGE = "\033[38;2;203;75;22m"
+    RED = "\033[38;2;220;50;47m"
+    DIM = "\033[2m"
+    RESET = "\033[0m"
+
+
 def _now_ts() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(timezone.utc).strftime("%H:%M:%S")
 
 
 def _safe_int(x):
@@ -29,52 +38,37 @@ def _safe_int(x):
         return None
 
 
-def _summarize_output(text: str, max_lines: int = 12, max_chars: int = 1200) -> str:
+def _truncate(s: str, max_len: int = 60) -> str:
+    s = " ".join((s or "").split())
+    return s if len(s) <= max_len else s[: max_len - 1] + "…"
+
+
+def _summarize_output(text: str, max_lines: int = 8) -> str:
     if not text:
         return ""
-    lines = text.splitlines()
-    if len(lines) <= max_lines and len(text) <= max_chars:
+    lines = text.strip().splitlines()
+    if len(lines) <= max_lines:
         return "\n".join(lines)
     head = lines[: max_lines // 2]
     tail = lines[-(max_lines // 2) :]
-    summary = "\n".join(head + ["… (truncated) …"] + tail)
-    if len(summary) > max_chars:
-        summary = summary[: max_chars - 30] + "\n… (truncated bytes) …"
-    return summary
+    return "\n".join(head + ["…"] + tail)
 
 
-def _one_line(text: str, max_chars: int = 400) -> str:
-    s = " ".join((text or "").split())
-    if len(s) > max_chars:
-        return s[: max_chars - 1] + "…"
-    return s
-
-
-_WRITE_RE = re.compile(r"(>>|[^<]>[^>])")
-
-
-def _cmd_tag(cmd: str) -> str:
+def _cmd_emoji(cmd: str) -> str:
     s = (cmd or "").lower()
-    if "modal run" in s or "modal deploy" in s or "modal shell" in s:
-        return "GPU"
-    if "git commit" in s or "git add" in s:
-        return "GIT"
-    if (
-        _WRITE_RE.search(s)
-        or "apply_patch" in s
-        or "mkdir " in s
-        or " mv " in s
-        or " cp " in s
-        or " rm " in s
-        or "touch " in s
-        or "chmod " in s
-        or "./triton_attempts/commit_attempt.sh" in s
-        or "./triton_attempts/new_attempt.sh" in s
-    ):
-        return "W"
-    if " sed -n " in s or " rg " in s or " find " in s or " ls" in s or " cat " in s:
-        return "R"
-    return ""
+    if "modal run" in s or "modal deploy" in s:
+        return "🚀"
+    if "git commit" in s or "git add" in s or "git push" in s:
+        return "📦"
+    if "python" in s or "pytest" in s:
+        return "🐍"
+    if "mkdir" in s or "touch" in s or "cp " in s or "mv " in s:
+        return "📁"
+    if "rm " in s:
+        return "🗑️"
+    if "cat " in s or "ls" in s or "find " in s:
+        return "👁️"
+    return "💻"
 
 
 def _append_jsonl(path: str, record: dict[str, Any]) -> None:
@@ -93,227 +87,152 @@ def main() -> int:
     p.add_argument("--note-path", default="")
     p.add_argument("--last-message-path", default="")
     p.add_argument("--stderr-path", default="")
-    p.add_argument(
-        "--live-jsonl",
-        default="",
-        help="Optional path to append a structured NDJSON feed for a TUI.",
-    )
+    p.add_argument("--live-jsonl", default="")
     args = p.parse_args()
 
-    show_reasoning = os.environ.get("RALPH_STREAM_REASONING", "0") == "1"
-    live_path = args.live_jsonl
-    if not live_path:
-        # Default to the repo's triton_attempts/state so the TUI can attach even if
-        # run_agent_loop.sh wasn't updated/restarted.
-        live_path = str(Path(__file__).resolve().parent / "state" / f"agent_{args.agent}_live.jsonl")
-
-    cmd_seq = 0
-    cmd_stack: list[int] = []
+    live_path = args.live_jsonl or str(
+        Path(__file__).resolve().parent / "state" / f"agent_{args.agent}_live.jsonl"
+    )
 
     def emit(kind: str, **extra: Any) -> None:
         if not live_path:
             return
-        rec: dict[str, Any] = {
-            "ts": _now_ts(),
-            "agent": args.agent,
-            "try_id": args.try_id,
-            "kind": kind,
-        }
+        rec = {"ts": _now_ts(), "agent": args.agent, "try_id": args.try_id, "kind": kind}
         rec.update(extra)
         try:
             _append_jsonl(live_path, rec)
         except Exception:
-            # Never break the stream printer because the TUI feed failed.
             pass
-
-    def prefix() -> str:
-        return f"[{_now_ts()}][agent {args.agent}][try {args.try_id}] "
 
     for raw_line in sys.stdin:
         line = raw_line.rstrip("\n")
         if not line:
             continue
 
-        # Codex sometimes prints non-JSON status lines; keep them visible.
         try:
             ev = json.loads(line)
         except json.JSONDecodeError:
-            print(prefix() + line, flush=True)
+            # Non-JSON status line
+            print(f"{C.DIM}{line}{C.RESET}", flush=True)
             continue
 
         typ = ev.get("type", "")
+
         if typ == "thread.started":
-            print(prefix() + f"thread.started id={ev.get('thread_id')}", flush=True)
+            print(f"🧵 {C.CYAN}thread.started{C.RESET}", flush=True)
             emit("thread_started", thread_id=ev.get("thread_id"))
             continue
+
         if typ == "turn.started":
-            print(prefix() + "turn.started", flush=True)
+            print(f"▶️  {C.CYAN}turn.started{C.RESET}", flush=True)
             emit("turn_started")
             continue
+
         if typ == "turn.completed":
             usage = ev.get("usage") or {}
             itok = usage.get("input_tokens")
             otok = usage.get("output_tokens")
             ctok = usage.get("cached_input_tokens")
-            extra = []
-            if itok is not None:
-                extra.append(f"in={itok}")
-            if ctok is not None:
-                extra.append(f"cached_in={ctok}")
-            if otok is not None:
-                extra.append(f"out={otok}")
-            print(prefix() + "turn.completed" + (f" ({', '.join(extra)})" if extra else ""), flush=True)
-            emit(
-                "turn_completed",
-                usage={
-                    "input_tokens": itok,
-                    "cached_input_tokens": ctok,
-                    "output_tokens": otok,
-                },
-            )
+            parts = []
+            if itok:
+                parts.append(f"in={itok}")
+            if ctok:
+                parts.append(f"cached={ctok}")
+            if otok:
+                parts.append(f"out={otok}")
+            tok_str = f" {C.DIM}({', '.join(parts)}){C.RESET}" if parts else ""
+            print(f"✅ {C.GREEN}turn.completed{C.RESET}{tok_str}", flush=True)
+            emit("turn_completed", usage={"input_tokens": itok, "cached_input_tokens": ctok, "output_tokens": otok})
             continue
 
         if typ in ("item.started", "item.completed"):
             item = ev.get("item") or {}
             itype = item.get("type", "")
 
-            # Tool calls (shell commands)
+            # Command execution
             if itype == "command_execution":
-                cmd = _one_line(item.get("command", "").strip(), max_chars=800)
-                tag = _cmd_tag(cmd)
-                tag_str = f"[{tag}]" if tag else ""
+                cmd = _truncate(item.get("command", "").strip(), 80)
+                emoji = _cmd_emoji(cmd)
                 if typ == "item.started":
-                    cmd_seq += 1
-                    cmd_stack.append(cmd_seq)
-                    print(prefix() + f"cmd{tag_str} ▶ {cmd}", flush=True)
-                    emit("cmd_start", seq=cmd_seq, tag=tag, cmd=cmd)
+                    print(f"{emoji} {C.BLUE}Bash{C.RESET} {C.YELLOW}{cmd}{C.RESET}", flush=True)
+                    emit("cmd_start", cmd=cmd)
                 else:
-                    seq = cmd_stack.pop() if cmd_stack else None
-                    exit_code = item.get("exit_code")
-                    exit_code_int = _safe_int(exit_code)
-                    ec_str = str(exit_code_int) if exit_code_int is not None else str(exit_code)
-                    print(prefix() + f"cmd{tag_str} ✔ exit={ec_str} {cmd}", flush=True)
+                    exit_code = _safe_int(item.get("exit_code"))
+                    status = "✔" if exit_code == 0 else f"✘ exit={exit_code}"
+                    color = C.GREEN if exit_code == 0 else C.RED
+                    print(f"{emoji} {color}{status}{C.RESET} {C.DIM}{cmd}{C.RESET}", flush=True)
                     out = item.get("aggregated_output") or ""
-                    if out:
-                        out_lines = out.count("\n") + 1
-                        out_bytes = len(out.encode("utf-8", errors="ignore"))
-                        print(
-                            prefix()
-                            + f"cmd output: {out_lines} lines ({out_bytes} bytes) [saved in events.jsonl]",
-                            flush=True,
-                        )
-                        # If output is small, show it inline (helps with commands like new_attempt.sh
-                        # that print the created path).
-                        show_inline = out_lines <= 12 and out_bytes <= 1200
-
-                        # If command failed, show a small snippet inline so failures are debuggable
-                        # without opening the JSONL file.
-                        show_snippet = exit_code_int not in (None, 0)
-
-                        if show_inline or show_snippet:
-                            snippet = out.rstrip()
-                            if not show_inline:
-                                snippet = _summarize_output(out, max_lines=16, max_chars=1400)
-                            if snippet:
-                                print(prefix() + "cmd output (snippet):", flush=True)
-                                for ln in snippet.splitlines():
-                                    print(prefix() + "  " + ln, flush=True)
-                    emit(
-                        "cmd_end",
-                        seq=seq,
-                        tag=tag,
-                        cmd=cmd,
-                        exit_code=exit_code_int,
-                    )
+                    if out and (exit_code != 0 or len(out.splitlines()) <= 6):
+                        for ln in _summarize_output(out, max_lines=8).splitlines():
+                            print(f"   {C.DIM}{ln}{C.RESET}", flush=True)
+                    emit("cmd_end", cmd=cmd, exit_code=exit_code)
                 continue
 
-            # Patch application
-            if itype == "apply_patch":
-                if typ == "item.started":
-                    print(prefix() + "apply_patch ▶", flush=True)
-                    emit("apply_patch_start")
-                else:
-                    print(prefix() + "apply_patch ✔", flush=True)
-                    emit("apply_patch_end")
-                continue
-
-            # Newer Codex emits file changes as structured events (instead of apply_patch).
+            # File changes
             if itype == "file_change":
                 if typ == "item.started":
-                    print(prefix() + "file_change ▶", flush=True)
+                    print(f"✏️  {C.BLUE}Edit{C.RESET} {C.DIM}starting...{C.RESET}", flush=True)
                     emit("file_change_start")
                 else:
                     changes = item.get("changes") or []
-                    if not changes:
-                        print(prefix() + "file_change ✔", flush=True)
-                        emit("file_change_end", summary="")
+                    if changes:
+                        files = [os.path.basename(ch.get("path", "")) for ch in changes[:4]]
+                        more = f" +{len(changes) - 4}" if len(changes) > 4 else ""
+                        print(f"✏️  {C.GREEN}Edit{C.RESET} {C.YELLOW}{', '.join(files)}{more}{C.RESET}", flush=True)
                     else:
-                        rendered = []
-                        for ch in changes[:8]:
-                            path = (ch.get("path") or "").strip()
-                            kind = (ch.get("kind") or "").strip()
-                            if path.startswith(os.getcwd() + os.sep):
-                                path = path[len(os.getcwd() + os.sep) :]
-                            rendered.append(f"{kind}:{path}" if kind else path)
-                        more = "" if len(changes) <= 8 else f" (+{len(changes) - 8} more)"
-                        print(prefix() + "file_change ✔ " + ", ".join(rendered) + more, flush=True)
-                        emit(
-                            "file_change_end",
-                            summary=", ".join(rendered) + more,
-                        )
+                        print(f"✏️  {C.GREEN}Edit{C.RESET} {C.DIM}done{C.RESET}", flush=True)
+                    emit("file_change_end")
                 continue
 
-            # Agent message (final textual output for the run)
+            # Apply patch
+            if itype == "apply_patch":
+                if typ == "item.started":
+                    print(f"📝 {C.BLUE}Patch{C.RESET} {C.DIM}applying...{C.RESET}", flush=True)
+                else:
+                    print(f"📝 {C.GREEN}Patch{C.RESET} {C.DIM}applied{C.RESET}", flush=True)
+                emit("apply_patch_end" if typ == "item.completed" else "apply_patch_start")
+                continue
+
+            # Agent message
             if itype == "agent_message" and typ == "item.completed":
-                text = item.get("text", "").rstrip()
+                text = item.get("text", "").strip()
                 if text:
-                    # Keep messages readable but not enormous.
-                    msg = _summarize_output(text, max_lines=20, max_chars=2400)
-                    print(prefix() + "agent_message:", flush=True)
-                    for ln in msg.splitlines():
-                        print(prefix() + "  " + ln, flush=True)
-                    emit("agent_message", text=msg)
+                    print(f"💬 {C.CYAN}Message:{C.RESET}", flush=True)
+                    for ln in _summarize_output(text, max_lines=12).splitlines():
+                        print(f"   {C.DIM}{ln}{C.RESET}", flush=True)
+                    emit("agent_message", text=text[:500])
                 continue
 
-            # Reasoning is noisy; ignore by default.
+            # Reasoning (skip unless env var set)
             if itype == "reasoning":
-                if show_reasoning and typ == "item.completed":
+                if os.environ.get("RALPH_STREAM_REASONING") == "1" and typ == "item.completed":
                     text = item.get("text", "").strip()
                     if text:
-                        print(prefix() + "thought: " + _one_line(text, max_chars=500), flush=True)
+                        print(f"🤔 {C.DIM}{_truncate(text, 100)}{C.RESET}", flush=True)
                 continue
 
-            # Anything else: keep a minimal breadcrumb.
-            if typ == "item.completed" and itype:
-                print(prefix() + f"item.completed type={itype}", flush=True)
-                emit("item_completed", item_type=itype)
-                continue
-
-    # After the JSONL stream ends, surface the agent's final message (written by codex exec -o)
-    # so you can see what it decided without opening files.
-    if args.stderr_path:
+    # Surface errors/final message at end
+    if args.stderr_path and os.path.exists(args.stderr_path):
         try:
-            if os.path.exists(args.stderr_path):
-                with open(args.stderr_path, "r", encoding="utf-8", errors="replace") as f:
-                    err = f.read().rstrip()
-                if err:
-                    print(prefix() + "stderr:", flush=True)
-                    for ln in _summarize_output(err, max_lines=20, max_chars=2000).splitlines():
-                        print(prefix() + "  " + ln, flush=True)
-                    emit("stderr", text=_summarize_output(err, max_lines=20, max_chars=2000))
+            with open(args.stderr_path, "r", encoding="utf-8", errors="replace") as f:
+                err = f.read().strip()
+            if err:
+                print(f"⚠️  {C.RED}stderr:{C.RESET}", flush=True)
+                for ln in _summarize_output(err, max_lines=8).splitlines():
+                    print(f"   {C.DIM}{ln}{C.RESET}", flush=True)
+                emit("stderr", text=err[:500])
         except Exception:
             pass
 
-    if args.last_message_path:
+    if args.last_message_path and os.path.exists(args.last_message_path):
         try:
-            if os.path.exists(args.last_message_path):
-                with open(args.last_message_path, "r", encoding="utf-8", errors="replace") as f:
-                    msg = f.read().rstrip()
-                if msg:
-                    print(prefix() + "last_message:", flush=True)
-                    for ln in _summarize_output(msg, max_lines=28, max_chars=3200).splitlines():
-                        print(prefix() + "  " + ln, flush=True)
-                    emit("last_message", text=_summarize_output(msg, max_lines=28, max_chars=3200))
+            with open(args.last_message_path, "r", encoding="utf-8", errors="replace") as f:
+                msg = f.read().strip()
+            if msg:
+                print(f"📨 {C.CYAN}Final message:{C.RESET}", flush=True)
+                for ln in _summarize_output(msg, max_lines=12).splitlines():
+                    print(f"   {C.DIM}{ln}{C.RESET}", flush=True)
+                emit("last_message", text=msg[:500])
         except Exception:
             pass
 

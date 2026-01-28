@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """
-ralph_tui: minimal 2-agent dashboard for ralph_loop.
+ralph_tui: N-agent dashboard for ralph_loop with Kitty graphics.
 
 Primary data source:
-  - triton_attempts/state/agent_{1,2}_live.jsonl (written by stream_codex_events.py)
+  - triton_attempts/state/agent_{N}_live.jsonl (written by stream_codex_events.py)
 
 Fallback (if live feed missing/empty):
-  - triton_attempts/_sessions/agent_{1,2}_stdout.log (human-readable stream logs)
+  - triton_attempts/_sessions/agent_{N}_stdout.log (human-readable stream logs)
+
+Navigation:
+  - Cmd+Left/Right to rotate through agent pairs (1-2, 2-3, 3-4, ...)
 """
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import signal
@@ -29,28 +33,15 @@ try:
 except ModuleNotFoundError:  # pragma: no cover
     print("Missing dependency: textual")
     print("Install:")
-    print("  python3 -m pip install -r triton_attempts/requirements_tui.txt")
-    try:
-        venv_py = Path(".venv/bin/python")
-        if venv_py.exists():
-            print("Tip: you have a local venv at `.venv/`.")
-            print("Run the TUI with:")
-            print("  ./.venv/bin/python triton_attempts/ralph_tui.py")
-            print("Or install into that venv with:")
-            print("  ./.venv/bin/python -m pip install -r triton_attempts/requirements_tui.txt")
-            print("If you use uv:")
-            print("  uv pip install -r triton_attempts/requirements_tui.txt")
-    except Exception:
-        pass
+    print("  uv pip install -r triton_attempts/requirements_tui.txt")
     raise SystemExit(2)
 
-# Optional: plotext for scatter plots (braille-based high-res)
-try:
-    import plotext as _plotext_check  # only for availability check
-    del _plotext_check
-    PLOTEXT_AVAILABLE = True
-except ImportError:
-    PLOTEXT_AVAILABLE = False
+# matplotlib + textual-image for Kitty graphics (pixel-perfect plots)
+import matplotlib
+matplotlib.use('Agg')  # Non-interactive backend
+import matplotlib.pyplot as plt
+from PIL import Image as PILImage
+from textual_image.widget import Image as KittyImage
 
 
 def _now_local() -> str:
@@ -72,55 +63,25 @@ def _tail_lines(path: Path, n: int) -> list[str]:
     return data[-n:]
 
 
-def _sparkline(values: list[float], width: int = 8) -> str:
-    """Generate a sparkline from values. Lower is better (green), higher is worse (red)."""
-    if not values:
-        return ""
-    blocks = "▁▂▃▄▅▆▇█"
-    mn, mx = min(values), max(values)
-    if mx == mn:
-        return blocks[3] * min(len(values), width)
-    # Take last `width` values
-    vals = values[-width:]
-    result = []
-    for v in vals:
-        idx = int((v - mn) / (mx - mn) * (len(blocks) - 1))
-        idx = max(0, min(len(blocks) - 1, idx))
-        result.append(blocks[idx])
-    return "".join(result)
+def _render_scatter_plot_image(
+    kernel_data: dict[str, list[tuple[int, float]]],
+    width_px: int = 900,
+    height_px: int = 600,
+) -> PILImage.Image:
+    """Render scatter plot using matplotlib, return PIL Image for Kitty graphics."""
+    if not kernel_data:
+        # Return a placeholder image matching expected size
+        return PILImage.new('RGB', (width_px, height_px), color='#1e1e1e')
 
-
-def _strip_ansi(text: str) -> str:
-    """Remove ANSI escape sequences from text."""
-    import re
-    ansi_escape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
-    return ansi_escape.sub('', text)
-
-
-def _render_scatter_plot(
-    kernel_data: dict[str, list[tuple[int, float]]],  # kernel -> [(try_idx, speed_ms), ...]
-    width: int = 70,
-    height: int = 10,
-) -> str:
-    """Render a scatter plot of speed vs attempt index using plotext (braille mode)."""
-    if not PLOTEXT_AVAILABLE or not kernel_data:
-        return ""
-
-    import plotext as _plt  # re-import to satisfy type checker
-
-    _plt.clear_figure()
-    _plt.plotsize(width, height)
-    _plt.theme("clear")  # No colors - avoids ANSI conflicts with Rich
-
-    # Collect all y values to filter outliers
+    # Collect all data and filter outliers
     all_y = []
     for data in kernel_data.values():
         all_y.extend([d[1] for d in data])
 
     if not all_y:
-        return ""
+        return PILImage.new('RGB', (100, 50), color='#1e1e1e')
 
-    # Remove outliers: use IQR method to set y-axis limits
+    # IQR outlier filtering
     all_y_sorted = sorted(all_y)
     n = len(all_y_sorted)
     q1 = all_y_sorted[n // 4] if n >= 4 else all_y_sorted[0]
@@ -128,31 +89,46 @@ def _render_scatter_plot(
     iqr = q3 - q1
     y_min = max(0, q1 - 1.5 * iqr)
     y_max = q3 + 1.5 * iqr
-
-    # Ensure we show at least the best value
     y_min = min(y_min, min(all_y) * 0.95)
-    y_max = max(y_max, min(all_y) * 1.3)  # Show at least 30% above best
+    y_max = max(y_max, min(all_y) * 1.3)
 
-    # Use different markers instead of colors (since we disabled colors)
-    markers = ["braille", "dot", "hd", "fhd"]
+    # Create figure with dark background - use higher DPI for crisp rendering
+    dpi = 150
+    fig, ax = plt.subplots(figsize=(width_px / dpi, height_px / dpi), dpi=dpi)
+    fig.patch.set_facecolor('#1e1e1e')
+    ax.set_facecolor('#1e1e1e')
+
+    # Color palette
+    colors = ['#4ade80', '#38bdf8', '#f472b6', '#facc15', '#fb923c', '#a78bfa']
 
     for i, (kernel, data) in enumerate(sorted(kernel_data.items())):
         if not data:
             continue
         x = [d[0] for d in data]
         y = [d[1] for d in data]
-        marker = markers[i % len(markers)]
-        # No label - legend overlaps with data
-        _plt.scatter(x, y, marker=marker)
+        color = colors[i % len(colors)]
+        short_name = kernel.replace('_fused', '').replace('rmsnorm_', '')[:12]
+        ax.scatter(x, y, c=color, s=60, alpha=0.8, label=short_name)
 
-    _plt.xlabel("attempt")
-    _plt.ylabel("ms")
-    _plt.ylim(y_min, y_max)  # Apply outlier-filtered limits
-    _plt.title("Speed (lower=better)")
+    ax.set_ylim(y_min, y_max)
+    ax.set_xlabel('attempt', color='#aaa', fontsize=11)
+    ax.set_ylabel('ms', color='#aaa', fontsize=11)
+    ax.set_title('Speed by Attempt (lower=better)', color='#eee', fontsize=13, fontweight='bold')
+    ax.tick_params(colors='#888', labelsize=10)
+    ax.spines['bottom'].set_color('#555')
+    ax.spines['left'].set_color('#555')
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+    ax.grid(True, alpha=0.3, color='#444')
+    if len(kernel_data) <= 5:  # Show legend if few kernels
+        ax.legend(loc='upper right', fontsize=10, facecolor='#2a2a2a', edgecolor='#555', labelcolor='#ddd')
 
-    # Build the plot string and strip any remaining ANSI codes
-    result = _plt.build()
-    return _strip_ansi(result)
+    # Save to PIL Image
+    buf = io.BytesIO()
+    fig.savefig(buf, format='png', bbox_inches='tight', facecolor=fig.get_facecolor())
+    plt.close(fig)
+    buf.seek(0)
+    return PILImage.open(buf)
 
 
 def _parse_csv_rows(path: Path) -> list[dict[str, str]]:
@@ -351,6 +327,76 @@ class AgentPanel(Static):
         self.update(self.render_text())
 
 
+class ScatterPlotWidget(Vertical):
+    """Scatter plot widget using Kitty graphics via matplotlib."""
+
+    DEFAULT_CSS = """
+    ScatterPlotWidget {
+        width: 100%;
+        height: 100%;
+        min-height: 20;
+    }
+    ScatterPlotWidget KittyImage {
+        width: 100%;
+        height: 100%;
+    }
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.kernel_scatter: dict[str, list[tuple[int, float]]] = {}
+        self._kitty_widget: KittyImage | None = None
+        self._cell_size: tuple[int, int] | None = None
+
+    def compose(self) -> ComposeResult:
+        # Start with a reasonable default
+        placeholder = PILImage.new('RGB', (600, 400), color='#1e1e1e')
+        self._kitty_widget = KittyImage(placeholder)
+        yield self._kitty_widget
+
+    def update_data(self, kernel_scatter: dict[str, list[tuple[int, float]]]) -> None:
+        self.kernel_scatter = kernel_scatter
+        self.refresh_plot()
+
+    def _get_cell_size_px(self) -> tuple[int, int]:
+        """Get actual cell size in pixels from terminal."""
+        if self._cell_size is None:
+            try:
+                from textual_image.renderable.tgp import get_cell_size
+                cell = get_cell_size()
+                self._cell_size = (cell.width, cell.height)
+            except Exception:
+                self._cell_size = (10, 20)  # fallback
+        return self._cell_size
+
+    def _get_pixel_size(self) -> tuple[int, int]:
+        """Get the widget size in pixels based on actual terminal cell dimensions."""
+        try:
+            # self.size gives (width, height) in terminal cells
+            w_cells, h_cells = self.size
+            cell_w, cell_h = self._get_cell_size_px()
+            # Convert to pixels - use full cell dimensions
+            w_px = int(w_cells * cell_w)
+            h_px = int(h_cells * cell_h)
+            return (w_px, h_px)
+        except Exception:
+            return (600, 400)  # fallback
+
+    def refresh_plot(self) -> None:
+        if self._kitty_widget is None:
+            return
+
+        # Get current size in pixels from terminal
+        w_px, h_px = self._get_pixel_size()
+
+        if not self.kernel_scatter:
+            self._kitty_widget.image = PILImage.new('RGB', (w_px, h_px), color='#1e1e1e')
+            return
+
+        pil_img = _render_scatter_plot_image(self.kernel_scatter, width_px=w_px, height_px=h_px)
+        self._kitty_widget.image = pil_img
+
+
 class GlobalPanel(Static):
     def __init__(self, root: Path):
         super().__init__()
@@ -412,21 +458,13 @@ class GlobalPanel(Static):
             for c in self.commits:
                 lines.append("  " + c)
 
-        # Scatter plot (if plotext available)
-        if PLOTEXT_AVAILABLE and self.kernel_scatter:
-            lines.append("")
-            plot_str = _render_scatter_plot(self.kernel_scatter, width=55, height=10)
-            if plot_str:
-                lines.append(plot_str)
-
-        # Sparklines per kernel (compact summary)
+        # Speed stats per kernel (plain text, no sparklines)
         lines.append("")
-        lines.append("[bold]Speed by kernel[/bold] [dim](lower=better, ▁=best ▇=worst)[/dim]")
+        lines.append("[bold]Speed by kernel[/bold]")
         if not self.kernel_speeds:
             lines.append("  [dim](no data)[/dim]")
         else:
             for kernel, speeds in sorted(self.kernel_speeds.items()):
-                spark = _sparkline(speeds, width=12)
                 best = min(speeds)
                 latest = speeds[-1]
                 # Color: green if latest is near best, yellow if mid, red if worst
@@ -436,7 +474,7 @@ class GlobalPanel(Static):
                     color = "yellow"
                 else:
                     color = "red"
-                lines.append(f"  {kernel:<24} [{color}]{spark}[/{color}]  best={best:.4f}  last={latest:.4f}  n={len(speeds)}")
+                lines.append(f"  {kernel:<24} [{color}]best={best:.4f}  last={latest:.4f}[/{color}]  n={len(speeds)}")
 
         # Last 3 CSV rows - formatted table (wide)
         lines.append("")
@@ -466,17 +504,34 @@ class RalphTUI(App):
     BINDINGS = [
         ("q", "kill_and_quit", "Kill+Quit"),
         ("d", "detach", "Detach"),
+        ("ctrl+left", "prev_agents", "← Agents"),
+        ("ctrl+right", "next_agents", "→ Agents"),
     ]
 
     CSS = """
     Screen {
       layout: vertical;
     }
-    #top {
+    #top-section {
       height: auto;
-      max-height: 32;
+      min-height: 20;
+    }
+    #info-panel {
       border: solid gray;
       padding: 1;
+      width: 3fr;
+    }
+    #scatter-plot {
+      width: 2fr;
+      min-width: 60;
+      height: 100%;
+      border: solid gray;
+      padding: 1;
+    }
+    #agent-nav {
+      height: 1;
+      text-align: center;
+      background: $surface;
     }
     #agents {
       height: 1fr;
@@ -494,33 +549,105 @@ class RalphTUI(App):
         state_dir = self.root / "triton_attempts" / "state"
         sessions_dir = self.root / "triton_attempts" / "_sessions"
 
-        self.agent_state: dict[int, AgentState] = {1: AgentState(1), 2: AgentState(2)}
+        # Detect N agents from files (look for agent_*_live.jsonl)
+        self.num_agents = self._detect_num_agents(state_dir, sessions_dir)
+        self.view_start = 1  # Currently viewing agents [view_start, view_start+1]
 
-        self.followers: dict[int, FileFollower] = {
-            1: FileFollower(state_dir / "agent_1_live.jsonl"),
-            2: FileFollower(state_dir / "agent_2_live.jsonl"),
-        }
-        self.stdout_followers: dict[int, FileFollower] = {
-            1: FileFollower(sessions_dir / "agent_1_stdout.log"),
-            2: FileFollower(sessions_dir / "agent_2_stdout.log"),
-        }
+        # Create state for all agents
+        self.agent_state: dict[int, AgentState] = {}
+        self.followers: dict[int, FileFollower] = {}
+        self.stdout_followers: dict[int, FileFollower] = {}
+        for aid in range(1, self.num_agents + 1):
+            self.agent_state[aid] = AgentState(aid)
+            self.followers[aid] = FileFollower(state_dir / f"agent_{aid}_live.jsonl")
+            self.stdout_followers[aid] = FileFollower(sessions_dir / f"agent_{aid}_stdout.log")
 
         self.global_panel = GlobalPanel(self.root)
+        self.scatter_widget = ScatterPlotWidget()
         self.agent_panels: dict[int, AgentPanel] = {}
+        self.nav_label: Static | None = None
+
+    def _detect_num_agents(self, state_dir: Path, sessions_dir: Path) -> int:
+        """Detect number of agents from existing files."""
+        agents = set()
+        # Check state dir for live jsonl files
+        if state_dir.exists():
+            for f in state_dir.glob("agent_*_live.jsonl"):
+                try:
+                    n = int(f.name.split("_")[1])
+                    agents.add(n)
+                except (IndexError, ValueError):
+                    pass
+        # Check sessions dir for stdout logs
+        if sessions_dir.exists():
+            for f in sessions_dir.glob("agent_*_stdout.log"):
+                try:
+                    n = int(f.name.split("_")[1])
+                    agents.add(n)
+                except (IndexError, ValueError):
+                    pass
+        # Default to 2 agents if none found
+        return max(2, max(agents) if agents else 2)
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=False)
         with Vertical():
-            top = self.global_panel
-            top.id = "top"
-            yield top
+            with Horizontal(id="top-section"):
+                top = self.global_panel
+                top.id = "info-panel"
+                yield top
+                self.scatter_widget.id = "scatter-plot"
+                yield self.scatter_widget
+            # Navigation label
+            self.nav_label = Static(self._nav_text(), id="agent-nav")
+            yield self.nav_label
             with Horizontal(id="agents"):
-                for aid in (1, 2):
-                    panel = AgentPanel(f"AGENT {aid}", self.agent_state[aid])
+                # Initially show agents 1 and 2
+                for offset in (0, 1):
+                    aid = self.view_start + offset
+                    if aid <= self.num_agents:
+                        panel = AgentPanel(f"AGENT {aid}", self.agent_state[aid])
+                    else:
+                        panel = AgentPanel(f"AGENT {aid}", AgentState(aid))
                     panel.add_class("agent")
-                    self.agent_panels[aid] = panel
+                    panel.id = f"agent-panel-{offset}"
+                    self.agent_panels[offset] = panel
                     yield panel
         yield Footer()
+
+    def _nav_text(self) -> str:
+        """Navigation text showing current view and arrows."""
+        left = "←" if self.view_start > 1 else " "
+        right = "→" if self.view_start < self.num_agents - 1 else " "
+        return f"{left}  Agents {self.view_start}-{min(self.view_start + 1, self.num_agents)} of {self.num_agents}  {right}  [dim](Ctrl+←/→ to navigate)[/dim]"
+
+    def _refresh_agent_panels(self) -> None:
+        """Update agent panels for current view."""
+        for offset in (0, 1):
+            aid = self.view_start + offset
+            panel = self.agent_panels.get(offset)
+            if panel:
+                if aid <= self.num_agents:
+                    panel.title = f"AGENT {aid}"
+                    panel.state = self.agent_state[aid]
+                else:
+                    panel.title = f"AGENT {aid} (N/A)"
+                    panel.state = AgentState(aid)
+                panel.refresh_content()
+        if self.nav_label:
+            self.nav_label.update(self._nav_text())
+
+    def action_prev_agents(self) -> None:
+        """Navigate to previous agent pair."""
+        if self.view_start > 1:
+            self.view_start -= 1
+            self._refresh_agent_panels()
+
+    def action_next_agents(self) -> None:
+        """Navigate to next agent pair."""
+        if self.view_start < self.num_agents - 1:
+            self.view_start += 1
+            self._refresh_agent_panels()
 
     def on_mount(self) -> None:
         self.set_interval(0.25, self._poll_agents)
@@ -749,9 +876,14 @@ class RalphTUI(App):
     def _poll_global(self) -> None:
         self.global_panel.poll()
         self.global_panel.refresh_content()
+        # Update scatter plot with kernel data
+        self.scatter_widget.update_data(self.global_panel.kernel_scatter)
 
     def _poll_agents(self) -> None:
-        for aid in (1, 2):
+        # Poll ALL agents (not just visible ones) to keep state current
+        for aid in range(1, self.num_agents + 1):
+            if aid not in self.followers:
+                continue
             # Prefer structured live feed; fallback to stdout logs if live feed is missing/empty.
             live = self.followers[aid]
             live_lines = live.read_new_lines()
@@ -780,7 +912,8 @@ class RalphTUI(App):
                         # Message body lines come right after; best-effort: store the header line.
                         self.agent_state[aid].add_message(_one_line(ln, 500))
 
-            self.agent_panels[aid].refresh_content()
+        # Only refresh visible agent panels
+        self._refresh_agent_panels()
 
 
 def main() -> int:

@@ -1,0 +1,4 @@
+# SANA Triton optimization context files
+docs/HARNESS_CONTRACT.md
+docs/KERNEL_OPTIMIZATION_THESIS.md
+docs/TRITON_LEARNINGS.md

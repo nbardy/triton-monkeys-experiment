@@ -1,0 +1,28 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-QiBKl5W3RXtWwCkPZiuE1y
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/dwconv_film_gn_fused/a
+│   gent_2_try_44/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/dwconv_film_gn_fused/a
+│   gent_2_try_44
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+[shape] B=1 C=384 H=96 W=96 groups=32 dtype=torch.bfloat16 eps=1e-06
+[timing] iters=200 warmup=50 repeats=3
+
+[correctness] film fwd+bwd (x_hat fixed to torch group_norm output)
+  out:    max=6.250e-02 mean=1.535e-03
+  dx_hat: max=0.000e+00 mean=0.000e+00
+  dscale: max=1.000e+00 mean=1.046e-01  rel_max=3.448e-03 (abs=1.000e+00 denom=2.900e+02)
+  dshift: max=0.000e+00 mean=0.000e+00
+
+[bench] film only (x_hat fixed)
+[bench]    pytorch  fwd=0.0608  bwd=0.2145  total=0.2753 ms
+[bench]     triton  fwd=0.0879  bwd=0.2929  total=0.3805 ms
+[ratio] speedup_total=0.724x
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-QiBKl5W3RXtWwCkPZiuE1y

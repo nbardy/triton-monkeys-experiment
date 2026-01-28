@@ -1,0 +1,45 @@
+✓ Initialized. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-Whjyj4ujfRAL6G4cN4awQJ
+✓ Created objects.
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_qkv_fused/agen
+│   t_1_try_3/bench_modal.py
+├── 🔨 Created mount 
+│   /Users/nicholasbardy/git/font_maker_2/triton_attempts/rmsnorm_qkv_fused/agen
+│   t_1_try_3
+└── 🔨 Created function run.
+Device: NVIDIA H100 80GB HBM3
+Torch: 2.10.0+cu128  Triton: 3.6.0
+iters=60 warmup=15 dtype=torch.bfloat16 eps=1e-06
+/usr/local/lib/python3.11/site-packages/torch/autograd/graph.py:865: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:330.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+
+[correctness fp32] manual backward vs autograd (B=2 T=5 D=64)
+   dx: max=3.815e-06 mean=1.284e-07
+  drw: max=0.000e+00 mean=0.000e+00
+   dw: max=0.000e+00 mean=0.000e+00
+   db: max=0.000e+00 mean=0.000e+00
+
+[correctness bf16] fused vs reference (B=2 T=9 D=256)
+  out: max=2.500e-01 mean=3.491e-02
+   dx: max=1.000e+00 mean=3.394e-02
+  drw: max=2.000e+00 mean=2.637e-01
+   dw: max=2.500e-01 mean=5.707e-03
+   db: max=0.000e+00 mean=0.000e+00
+
+[bench] shape=tiled  B=104 seq=9 dim=2240 out=6720 tokens=936 dtype=torch.bfloat16
+[bench] baseline: fwd=0.217 ms  bwd=0.524 ms  total=0.741 ms
+[bench] fused sweep:
+  BM=64  BN=64  BK=32  warps=4  stages=3   fwd=0.384  bwd=1.827  total=2.211  speedup=0.335x
+  BM=32  BN=128 BK=32  warps=8  stages=4   fwd=0.470  bwd=1.840  total=2.310  speedup=0.321x
+  BM=64  BN=128 BK=32  warps=8  stages=4   fwd=0.596  bwd=1.863  total=2.459  speedup=0.301x
+
+[bench] shape=full  B=1 seq=936 dim=2240 out=6720 tokens=936 dtype=torch.bfloat16
+[bench] baseline: fwd=0.221 ms  bwd=0.523 ms  total=0.744 ms
+[bench] fused sweep:
+  BM=64  BN=64  BK=32  warps=4  stages=3   fwd=0.394  bwd=1.846  total=2.240  speedup=0.332x
+  BM=32  BN=128 BK=32  warps=8  stages=4   fwd=0.470  bwd=1.832  total=2.302  speedup=0.323x
+  BM=64  BN=128 BK=32  warps=8  stages=4   fwd=0.583  bwd=1.834  total=2.416  speedup=0.308x
+Stopping app - local entrypoint completed.
+✓ App completed. View run at 
+https://modal.com/apps/startup-ai-art/main/ap-Whjyj4ujfRAL6G4cN4awQJ
