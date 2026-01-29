@@ -80,3 +80,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 
 ### 2026-01-29_164435 agent4 try10 gelu_tanh_convmixer (4605441)
 - Switching `nn.GELU()` to `nn.GELU(approximate="tanh")` in compiled ConvMixer’s MLP is at most a **tiny** win at k24 train shapes (here ~**+0.36%** total speedup); likely not a dominant hotspot vs GEMMs/conv.
+
+### 2026-01-29_164604 agent3 try9 inductor_persistent_reductions_convmixer (e96be91)
+- On Modal’s `torch 2.10.0+cu128` image, `torch._inductor.config.triton.persistent_reductions` is already **True** by default, so “enabling” it is a no-op for A/B work.
+- When probing Inductor config knobs, print the **default value** inside the benchmark to avoid accidentally measuring identical graphs + run-to-run noise.
