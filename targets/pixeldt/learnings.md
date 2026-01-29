@@ -73,3 +73,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_163041 agent4 try9 inductor_coord_descent_convmixer (011c853)
 - Enabling Inductor `coordinate_descent_tuning` on top of `torch.compile(mode="max-autotune")` did **not** help ConvMixer k24 train here (about **-0.5%** total), and it triggered extra autotuning work during compile.
 - For this workload, keep A/B in the same Modal run; the delta is small enough that run-to-run noise could hide it.
+
+### 2026-01-29_163111 agent3 try8 fold_ln_affine_token_mixer (41afbf2)
+- Folding LN affine into AdaLN (compute LN without affine + fold `LN.{weight,bias}` into the per-batch `gamma/beta`) gives a small but measurable win for compiled `token_mixer` at `k3` by cutting one `B×N×D` affine.
+- For bf16 compiled A/B checks, pairing output + `x.grad` `assert_close` with per-parameter **relative-L2** grad checks is stable and catches real regressions.
