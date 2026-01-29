@@ -69,3 +69,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_161733 agent3 try7 compile_convmixer_tma (ffd07a4)
 - On `torch 2.10.0+cu128` (Modal image), `torch._inductor.config.triton` did not expose any obvious boolean `*tma*` toggle, so “enable TMA via config patch” may be unavailable or already implicit.
 - When benchmarking compiler-config knobs, first verify the knob exists and is actually applied during compilation; otherwise A/B can silently become identical.
+
+### 2026-01-29_163041 agent4 try9 inductor_coord_descent_convmixer (011c853)
+- Enabling Inductor `coordinate_descent_tuning` on top of `torch.compile(mode="max-autotune")` did **not** help ConvMixer k24 train here (about **-0.5%** total), and it triggered extra autotuning work during compile.
+- For this workload, keep A/B in the same Modal run; the delta is small enough that run-to-run noise could hide it.
