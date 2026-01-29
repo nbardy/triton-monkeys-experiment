@@ -165,3 +165,6 @@ Appends are extracted from attempt notes under `## Global learnings`.
 - Decomposing LayerNorm (`var_mean` + `rsqrt`) and casting back to bf16 is only a tiny win (~`+0.4%`) for compiled ConvMixerFoldLn at `k24` train; any hoped-for extra fusion doesn’t translate into a big end-to-end gain here.
 - For manual norm decompositions, ensure the output is cast back to bf16; otherwise dtype promotion can silently change both numerics and performance.
 - Inductor autotuning noise/overhead is non-trivial; keeping baseline/candidate in the same Modal run remains important for sub-1% deltas.
+
+### 2026-01-29_192403 agent3 try19 inductor_epilogue_fusion_convmixer (d47884a)
+- On Modal H100 with `torch 2.10.0+cu128`, `torch._inductor.config.epilogue_fusion` defaults to `True`; “enabling” it is a no-op and should be detected/printed before A/B timing.
