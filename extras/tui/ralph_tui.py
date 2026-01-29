@@ -34,7 +34,9 @@ try:
 except ModuleNotFoundError:  # pragma: no cover
     print("Missing dependency: textual")
     print("Install:")
-    print("  python3 -m pip install -r extras/tui/requirements.txt")
+    print("  ./extras/tui/ralph_tui.sh <run_dir>  # uses uv to provision deps")
+    print("  # or:")
+    print("  uv pip install -r extras/tui/requirements.txt")
     raise SystemExit(2)
 
 # matplotlib + textual-image for Kitty graphics (pixel-perfect plots)

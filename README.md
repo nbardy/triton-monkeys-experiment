@@ -81,8 +81,8 @@ $EDITOR targets/my_target/BRIEF.md
 # Example: 2 Claude Opus workers + 1 Codex GPT-5.2 worker (medium reasoning)
 ./ralph.sh --target targets/my_target --workers claude:opus:2 codex:gpt-5.2:medium:1 --iters 25
 
-# (Optional) monitor with the TUI (extra deps)
-./extras/tui/ralph_tui.sh --run-dir targets/my_target
+# (Optional) monitor with the TUI (auto-installs deps via uv)
+./ralph_tui.sh targets/my_target
 ```
 
 ### 4. Review results
@@ -177,7 +177,7 @@ Example (PixelDiT train-loop brief lives at `targets/pixeldt/BRIEF.md`):
 
 ```bash
 ./ralph.sh --target targets/pixeldt --workers claude:opus:2 codex:gpt-5.2:medium:1 --iters 500
-./extras/tui/ralph_tui.sh --run-dir targets/pixeldt
+./ralph_tui.sh targets/pixeldt
 ```
 
 To create a new target (e.g. shader optimization), copy `targets/_template/` to `targets/<name>/` and edit `BRIEF.md`.
