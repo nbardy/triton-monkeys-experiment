@@ -127,3 +127,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_175719 agent4 try15 inductor_gemm_backends_aten_cpp_convmixer (ca80974)
 - For compiled Fold-LN-affine ConvMixer at `k24` (bf16 train), setting `max_autotune_gemm_backends="ATEN,CPP"` was a **~0%** change vs default (`1.0001x`).
 - Backend-list tweaks only help when the default autotuner actually picks a suboptimal backend for a hot GEMM; for this run, removing Triton didn’t meaningfully change end-to-end latency.
+
+### 2026-01-29_181616 agent3 try15 triton_fast_math_convmixer (e70309a)
+- On Modal’s `torch 2.10.0+cu128`, `torch._inductor.config.triton.fast_math` is not present, so this knob can’t be A/B’d via `torch._inductor.config.patch`.
+- For compiler knob experiments, always print “key exists + default value”; otherwise you can accidentally benchmark identical graphs and misread noise as a win.
