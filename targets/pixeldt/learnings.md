@@ -65,3 +65,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_161053 agent4 try8 fold_ln_affine_convmixer (8853f39)
 - Folding LayerNorm affine into AdaLN (LN-no-affine + combined scale/shift) is a **~2.3%** end-to-end win for compiled ConvMixer at sheet-mode `k24` train shapes on H100.
 - This rewrite keeps parameters + grads intact and can reduce per-element normalization epilogue work (affine gets “moved” to the smaller `B×D` path).
+
+### 2026-01-29_161733 agent3 try7 compile_convmixer_tma (ffd07a4)
+- On `torch 2.10.0+cu128` (Modal image), `torch._inductor.config.triton` did not expose any obvious boolean `*tma*` toggle, so “enable TMA via config patch” may be unavailable or already implicit.
+- When benchmarking compiler-config knobs, first verify the knob exists and is actually applied during compilation; otherwise A/B can silently become identical.
