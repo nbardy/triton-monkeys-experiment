@@ -152,3 +152,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_185257 agent3 try17 compile_mode_foldln_convmixer (38b918c)
 - For Fold-LN ConvMixer at the sheet-mode `k24` train shape on H100, `torch.compile(mode="max-autotune")` is a **~2%** win over `mode="reduce-overhead"` (here **1.0204x** total fwd+bwd speedup).
 - When comparing compile modes, run an explicit A/B in one Modal job (and keep the baseline/candidate order explicit) to reduce noise for ~1–2% deltas.
+
+### 2026-01-29_185929 agent4 try19 inductor_aggressive_fusion_convmixer (84fa28b)
+- On H100 (torch `2.10.0+cu128`) for compiled Hourglass ConvMixerFoldLnAffine at `k24` train shape, `torch._inductor.config.aggressive_fusion=True` is a **~0%** change (here **0.9982x**, slightly slower).
+- `aggressive_fusion` can increase compile/autotune work (saw extra heavy autotunes, e.g. `decompose_k_mm_*`), so it’s not a free win even when steady-state is unchanged.
