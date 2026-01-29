@@ -43,3 +43,8 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_153323 agent4 try5 rmsnorm_perceiver_q (49a01f3)
 - `perceiver_q`’s manual RMSNorm + to_q projection is highly sensitive to RMSNorm implementation; fused RMSNorm improves fwd+bwd by ~**1.86x** on H100 at (ctx_batch=1, latents=64, ctx_dim=1024, bf16 train).
 - For small-M GEMMs (here M=64), extra casts + multi-kernel normalization can dominate; swapping to fused norm ops can yield outsized wins.
+
+### 2026-01-29_154413 agent4 try6 compile_sdpa_global_attn (ffe5ca9)
+- `torch.compile` can be a **large** win even on already-fused SDPA/FlashAttention paths; here it mostly improved **backward** for `global_attn`.
+- For bf16 A/B correctness, pairing `assert_close` on outputs + `x.grad` with per-parameter **relative-L2** grad checks is stable and catches real regressions.
+- On H100 at `global_attn` (B=104, N=144, dim=1024, heads=16, bf16 train), **SDPA + compile** is ~**1.33x** faster end-to-end than eager SDPA.
