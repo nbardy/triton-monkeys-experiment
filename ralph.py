@@ -219,6 +219,7 @@ def _run_backend(
             cmd.append("--dangerously-bypass-approvals-and-sandbox")
         else:
             cmd += ["-s", "workspace-write", "-a", "never"]
+            cmd += ["-c", "sandbox_workspace_write.network_access=true"]
             if reasoning_effort:
                 cmd += ["-c", f'model_reasoning_effort="{reasoning_effort}"']
             cmd += ["--add-dir", str(cwd), "--add-dir", str(cwd / ".git")]
