@@ -60,18 +60,17 @@ Text path is smaller but still measurable:
 ## 5) Bench Harness
 
 Use:
-`triton_attempts/bench_hourglass_base_modal.py`
+`bench_hourglass_base_modal.py`
 
 Examples:
 ```bash
-modal run triton_attempts/bench_hourglass_base_modal.py --case convmixer --stage k24
-modal run triton_attempts/bench_hourglass_base_modal.py --case global_attn --stage k12
-modal run triton_attempts/bench_hourglass_base_modal.py --case token_mixer --stage k3
+modal run bench_hourglass_base_modal.py --case convmixer --stage k24
+modal run bench_hourglass_base_modal.py --case global_attn --stage k12
+modal run bench_hourglass_base_modal.py --case token_mixer --stage k3
 
 # Text path (broadcast; ctx_batch=1):
-modal run triton_attempts/bench_hourglass_base_modal.py --case text_adapter --ctx-batch 1
+modal run bench_hourglass_base_modal.py --case text_adapter --ctx-batch 1
 ```
 
 If you are optimizing a new Triton kernel, create a per-attempt `bench_modal.py`
 that calls the kernel and compares to a PyTorch reference *at the same shapes*.
-

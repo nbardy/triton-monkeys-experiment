@@ -1,6 +1,6 @@
 # Harness Contract (Design Notes)
 
-This is a lightweight spec for evolving `triton_attempts/` into an **open-ended strategy search**
+This is a lightweight spec for evolving this repo into an **open-ended strategy search**
 while keeping benchmarks **fair** and results **comparable**.
 
 ## 1) Objective (train vs infer)
@@ -60,7 +60,7 @@ The harness reports two canonical numbers:
 - **amortized_ms(K)**: time of `(prepare + K * run) / K` under a fixed K (e.g. K=50).
 
 This generalizes beyond quantization (layout prepack, compile warmups, etc.).
-Implementation helper: `triton_attempts/bench_contract.py` contains small timing utilities for this pattern.
+Implementation helper: `bench_contract.py` contains small timing utilities for this pattern.
 
 ### Practical anti-cheat note (derived work must live in the contract)
 
@@ -97,9 +97,9 @@ At sub-ms scale, always:
 
 ## 5) Current harness support
 
-- SANA microbench: `triton_attempts/bench_base_modal.py`
+- SANA microbench: `bench_base_modal.py`
   - Supports `--objective train|infer`
   - GLUMBConv supports `--baseline-sweep` and `pwimpl=stacked_conv` (batch->height trick)
 
-- Hourglass microbench: `triton_attempts/bench_hourglass_base_modal.py`
+- Hourglass microbench: `bench_hourglass_base_modal.py`
   - Supports `--objective train|infer`

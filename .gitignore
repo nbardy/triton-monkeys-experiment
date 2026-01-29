@@ -1,6 +1,9 @@
 # State files (regenerated on run)
 state/
 _sessions/
+**/state/
+**/_sessions/
+.ralph_git_lock
 
 # Python
 __pycache__/

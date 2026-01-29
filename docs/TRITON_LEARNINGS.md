@@ -3,14 +3,13 @@
 This is a **living, empirical** doc for the SANA tiled-speed workstream.
 
 - Keep this doc **lean** and **actionable**.
-- Per-attempt deep dives belong in `triton_attempts/agent_notes/*.md`.
-- Only the **head** of this file is auto-injected into `ralph_loop` prompts (to keep prompts small).
+- Per-attempt deep dives belong in `agent_notes/*.md`.
+- This file is **not** auto-injected by default; include it from your target `BRIEF.md` if you want it in-agent.
 
 **Meta-reasoning docs** (how to think, not just what to try):
-- `META_REASONING_PRINCIPLES.md` - Domain-independent reasoning principles
-- `REASONING_PATTERNS_THESIS.md` - Task-specific patterns from Round 1-2
-- `KERNEL_OPTIMIZATION_THESIS.md` - Technical findings synthesis
-- `RALPH_ARCHITECTURE.md` - System architecture and prompt flow
+- `docs/META_REASONING_PRINCIPLES.md` - Domain-independent reasoning principles
+- `docs/REASONING_PATTERNS_THESIS.md` - Task-specific patterns from Round 1-2
+- `docs/KERNEL_OPTIMIZATION_THESIS.md` - Technical findings synthesis
 
 ## Round 2 Targets (2026-01-26)
 
@@ -49,7 +48,7 @@ In each attempt note (`<NOTE_PATH>`), include:
 - <1-3 bullets, surprising/important only>
 ```
 
-`commit_attempt.sh` will automatically append those bullets to the **append-only** section below.
+`./ralph.sh record ...` will automatically append those bullets to the **append-only** section below.
 
 ---
 
@@ -81,4 +80,3 @@ In each attempt note (`<NOTE_PATH>`), include:
 - Tiled (B=104, S=9): best `bwd_block_k=256`
 - Full (B=1, S=936): best `bwd_block_k=128`
 - Don't hard-code; autotune or provide defaults
-

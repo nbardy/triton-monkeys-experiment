@@ -7,10 +7,10 @@ Focus:
 - Cross-attention uses torch SDPA (what SanaAttnProcessor2_0 calls).
 
 Run:
-  modal run triton_attempts/bench_sana_attn_modal.py --case self_linear --shape full
-  modal run triton_attempts/bench_sana_attn_modal.py --case self_linear_fusedqkv --shape full
-  modal run triton_attempts/bench_sana_attn_modal.py --case cross_sdpa --shape full
-  modal run triton_attempts/bench_sana_attn_modal.py --case cross_sdpa_fusedkv --shape full
+  modal run bench_sana_attn_modal.py --case self_linear --shape full
+  modal run bench_sana_attn_modal.py --case self_linear_fusedqkv --shape full
+  modal run bench_sana_attn_modal.py --case cross_sdpa --shape full
+  modal run bench_sana_attn_modal.py --case cross_sdpa_fusedkv --shape full
 """
 
 import modal

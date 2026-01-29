@@ -6,7 +6,7 @@
 
 Runs N agents in parallel to optimize your kernels. Each agent explores different approaches while sharing learnings through a structured feedback loop. Insights are captured, injected into future prompts, and accumulated into a living knowledge base—think deep research mode (like Grok DeepSearch or Gemini Deep Think) but for kernel optimization.
 
-**Runs on top of Claude Code CLI** — if you have a Claude subscription, the compute is included.
+**Supports Claude Code CLI + Codex CLI** — run on Claude (subscription) and/or Codex (OpenAI) backends.
 
 **Key mechanics:**
 - **Multi-agent parallelism**: Default 2 agents (easily extensible), diverge to avoid local optima
@@ -32,7 +32,7 @@ Runs N agents in parallel to optimize your kernels. Each agent explores differen
 │                                 │                                           │
 │ [GPU] ✔ modal run bench...      │ [GPU] ▶ modal run bench_modal.py...       │
 │ [W] ✔ file_change kernel.py     │ [W] ✔ file_change kernel.py               │
-│ [GIT] ✔ commit_attempt.sh       │ [GIT] ✔ commit_attempt.sh                 │
+│ [GIT] ✔ ralph record            │ [GIT] ✔ ralph record                      │
 └─────────────────────────────────┴───────────────────────────────────────────┘
                        q=Kill+Quit  d=Detach  Ctrl+←/→=Navigate
 ```
@@ -44,7 +44,7 @@ Runs N agents in parallel to optimize your kernels. Each agent explores differen
 - **Cross-agent knowledge transfer**: All agents share discoveries through injected context
 - **Meta-reasoning injection**: Agents receive a falsifiability checklist to avoid confirmation bias and sunk-cost traps
 - **Structured provenance**: Every attempt produces git commit + CSV row + markdown notes for full audit trail
-- **Zero additional cost**: Runs on Claude Code CLI—uses your existing Claude subscription
+- **Flexible backends**: Run on Claude Code CLI and/or Codex CLI
 - **Live TUI**: Pixel-perfect scatter plots (via Kitty graphics) and sparklines show optimization trajectory in real-time
 - **N-agent support**: Navigate between agent pairs with `Ctrl+←/→`
 
@@ -66,69 +66,46 @@ uv pip install -r requirements.txt
 
 ### 2. Configure your optimization target
 
-Edit `config/prompt_template.md` to describe your kernel:
+Recommended: define a **target brief** (one file) and keep the core prompt template generic.
 
-```markdown
-# ralph_loop prompt
+Create a new target folder and edit its brief:
 
-You are optimizing a **[YOUR KERNEL TYPE]** kernel.
-
-## Baseline code
-Located at: `baselines/my_kernel.py`
-
-## Target metrics
-- Current: X ms
-- Goal: <Y ms (Z% speedup)
-
-## What to optimize
-- [Describe the bottleneck]
-- [Describe constraints]
-```
-
-Put your baseline code in `baselines/`:
-
-```python
-# baselines/my_kernel.py
-import torch
-import triton
-
-def baseline_kernel(x, weight):
-    """The kernel you want to optimize."""
-    return torch.nn.functional.layer_norm(x, weight.shape, weight)
+```bash
+cp -R targets/_template targets/my_target
+$EDITOR targets/my_target/BRIEF.md
 ```
 
 ### 3. Run the loop
 
 ```bash
-# Run 25 iterations per agent (50 total attempts)
-./ralph_loop.sh 25
+# Example: 2 Claude Opus workers + 1 Codex GPT-5.2 worker (medium reasoning)
+./ralph.sh --target targets/my_target --workers claude:opus:2 codex:gpt-5.2:medium:1 --iters 25
 
-# In another terminal, monitor with TUI
-python ralph_tui.py
+# In another terminal, monitor with the TUI
+./ralph_tui.sh --run-dir targets/my_target
 ```
 
 ### 4. Review results
 
 ```bash
 # Check the CSV log
-cat logs.csv
+cat targets/my_target/logs.csv
 
-# Check best results per kernel
+# Check best results per topic (higher score is better)
 python -c "
 import csv
-from pathlib import Path
 best = {}
-for row in csv.DictReader(open('logs.csv')):
-    k = row['kernel_name']
-    s = float(row.get('speed_ms') or 999)
-    if k not in best or s < best[k][0]:
+for row in csv.DictReader(open('targets/my_target/logs.csv')):
+    k = row['topic']
+    s = float(row.get('score') or float('-inf'))
+    if k not in best or s > best[k][0]:
         best[k] = (s, row)
-for k, (s, r) in sorted(best.items(), key=lambda x: x[1][0]):
-    print(f'{k}: {s:.4f} ms (agent {r[\"agent_id\"]} try {r[\"try_id\"]})')
+for k, (s, r) in sorted(best.items(), key=lambda x: x[1][0], reverse=True):
+    print(f'{k}: {s} ({r[\"metric\"]}) (agent {r[\"agent_id\"]} try {r[\"try_id\"]})')
 "
 
 # Check agent notes for insights
-ls agent_notes/
+ls targets/my_target/agent_notes/
 ```
 
 ## How It Works
@@ -185,33 +162,25 @@ The key insight: **learnings compound**. Agent 2's attempt sees Agent 1's discov
 
 ### `config/prompt_template.md`
 
-The main prompt sent to agents. Customize:
-- Role description
-- Baseline code location
-- Target metrics
-- Constraints and requirements
-- Output format
+The stable, generic “how to work” prompt. Keep this mostly unchanged; put target specifics in each target brief.
 
-### `config/learnings.md`
+## Targets (bench/task packs)
 
-Living document of empirical learnings. Agents append to this after each attempt. The head is auto-injected into prompts.
+For non-kernel work (e.g. train-loop optimization, shader optimization), use a **target folder** to keep
+artifacts + learnings isolated:
 
-### `config/context_files.txt`
+- Each target defines a single injected brief: `targets/<name>/BRIEF.md`
+- Each target keeps its own run artifacts: `targets/<name>/{logs.csv,learnings.md,attempts/,agent_notes/,state/,_sessions/}`
+  - `learnings.md` is auto-created on first commit
 
-List of files to inject into agent prompts (one per line):
+Example (PixelDiT train-loop brief lives at `targets/pixeldt/BRIEF.md`):
+
+```bash
+./ralph.sh --target targets/pixeldt --workers claude:opus:2 codex:gpt-5.2:medium:1 --iters 500
+./ralph_tui.sh --run-dir targets/pixeldt
 ```
-baselines/my_kernel.py
-docs/architecture.md
-```
 
-### Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `CODEX_MODEL` | `gpt-5.2` | Model to use for agents |
-| `RALPH_SANDBOX_MODE` | `workspace-write` | Codex sandbox mode |
-| `RALPH_CONTEXT_LINES` | `120` | Lines to inject from each context file |
-| `RALPH_SLEEP_SECS` | `2` | Delay between attempts |
+To create a new target (e.g. shader optimization), copy `targets/_template/` to `targets/<name>/` and edit `BRIEF.md`.
 
 ## Built-in Reasoning Framework
 
@@ -243,31 +212,18 @@ The TUI shows 2 agents at a time. With N agents running, use `Ctrl+←/→` to n
 
 ```
 ralph-loop/
-├── ralph_loop.sh           # Main orchestrator
-├── run_agent_loop.sh       # Per-agent loop
-├── stream_codex_events.py  # Event parser
+├── ralph.py                # Single Python driver (run/record/reset)
+├── ralph.sh                # Thin wrapper (defaults to `run`)
 ├── ralph_tui.py            # Monitoring TUI
-├── commit_attempt.sh       # Handles git commits with locking
-├── new_attempt.sh          # Creates attempt folders
+├── ralph_tui.sh            # TUI wrapper
 ├── requirements.txt
 │
 ├── config/
-│   ├── prompt_template.md  # ← Customize this
-│   ├── learnings.md        # Auto-updated learnings
-│   └── context_files.txt   # Files to inject
+│   └── prompt_template.md  # Core prompt (generic)
 │
-├── baselines/              # ← Put your code here
-│   └── example.py
-│
-├── attempts/               # Generated: optimization attempts
-│   └── kernel_name/
-│       └── agent_1_try_1/
-│           ├── kernel.py
-│           ├── bench.py
-│           └── results.txt
-│
-├── agent_notes/            # Generated: per-attempt notes
-├── logs.csv                # Generated: structured results
+├── targets/                # Bench/task packs (recommended)
+│   └── <name>/BRIEF.md     # Single injected brief (primary task focus)
+│       # Generated per-target: logs.csv, learnings.md, attempts/, agent_notes/, state/, _sessions/
 │
 └── docs/
     ├── META_REASONING_PRINCIPLES.md
@@ -281,7 +237,7 @@ See `examples/triton_rmsnorm/` for a complete example that achieved **36% speedu
 
 ```bash
 cd examples/triton_rmsnorm
-../../ralph_loop.sh 25
+../../ralph.sh --target ../../targets/my_target --workers claude:opus:2 --iters 25
 ```
 
 Results from 70+ attempts:
@@ -292,7 +248,7 @@ Results from 70+ attempts:
 ## Requirements
 
 - Python 3.10+
-- [Codex CLI](https://github.com/openai/codex) (for running agents)
+- Claude Code CLI and/or Codex CLI (for running agents)
 - Modal account (for GPU benchmarking, or adapt `bench_base.py` for your infra)
 - Git (for tracking attempts)
 

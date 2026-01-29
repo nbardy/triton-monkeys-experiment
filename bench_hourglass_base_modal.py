@@ -11,12 +11,12 @@ Workload notes (HourglassTileDiT):
 - Typical config we care about right now: dim=1024, heads=16, head_dim=64, AdaLN rank=64
 
 Run examples:
-  modal run triton_attempts/bench_hourglass_base_modal.py --case convmixer --stage k24
-  modal run triton_attempts/bench_hourglass_base_modal.py --case global_attn --stage k12
-  modal run triton_attempts/bench_hourglass_base_modal.py --case token_mixer --stage k3
+  modal run bench_hourglass_base_modal.py --case convmixer --stage k24
+  modal run bench_hourglass_base_modal.py --case global_attn --stage k12
+  modal run bench_hourglass_base_modal.py --case token_mixer --stage k3
 
   # Text path (broadcast in sheet-mode training): ctx batch usually 1
-  modal run triton_attempts/bench_hourglass_base_modal.py --case text_adapter --ctx-batch 1
+  modal run bench_hourglass_base_modal.py --case text_adapter --ctx-batch 1
 """
 
 from __future__ import annotations

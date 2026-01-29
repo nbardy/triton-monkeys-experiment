@@ -8,11 +8,11 @@ Goals:
 - Easy to fork per-attempt (copy into attempt dir and modify).
 
 Run:
-  modal run triton_attempts/bench_base_modal.py --case glumbconv --shape tiled
-  modal run triton_attempts/bench_base_modal.py --case glumbconv --shape full
-  modal run triton_attempts/bench_base_modal.py --case glumbconv_block_io --shape full --memfmt channels_last
-  modal run triton_attempts/bench_base_modal.py --case glumbconv_block_io --shape full --memfmt channels_last --pwimpl linear
-  modal run triton_attempts/bench_base_modal.py --case layernorm_modulate --shape tiled
+  modal run bench_base_modal.py --case glumbconv --shape tiled
+  modal run bench_base_modal.py --case glumbconv --shape full
+  modal run bench_base_modal.py --case glumbconv_block_io --shape full --memfmt channels_last
+  modal run bench_base_modal.py --case glumbconv_block_io --shape full --memfmt channels_last --pwimpl linear
+  modal run bench_base_modal.py --case layernorm_modulate --shape tiled
 
 Notes:
 - This does NOT download the full SANA model (too expensive for rapid iteration).

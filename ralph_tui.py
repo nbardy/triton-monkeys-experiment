@@ -3,10 +3,10 @@
 ralph_tui: N-agent dashboard for ralph_loop with Kitty graphics.
 
 Primary data source:
-  - triton_attempts/state/agent_{N}_live.jsonl (written by stream_codex_events.py)
+  - <run_dir>/state/agent_{N}_live.jsonl (optional; if present)
 
 Fallback (if live feed missing/empty):
-  - triton_attempts/_sessions/agent_{N}_stdout.log (human-readable stream logs)
+  - <run_dir>/_sessions/agent_{N}_stdout.log (human-readable stream logs)
 
 Navigation:
   - Cmd+Left/Right to rotate through agent pairs (1-2, 2-3, 3-4, ...)
@@ -17,6 +17,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import argparse
 import signal
 import subprocess
 import time
@@ -33,7 +34,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover
     print("Missing dependency: textual")
     print("Install:")
-    print("  uv pip install -r triton_attempts/requirements_tui.txt")
+    print("  uv pip install -r requirements.txt")
     raise SystemExit(2)
 
 # matplotlib + textual-image for Kitty graphics (pixel-perfect plots)
@@ -87,7 +88,7 @@ def _render_scatter_plot_image(
     q1 = all_y_sorted[n // 4] if n >= 4 else all_y_sorted[0]
     q3 = all_y_sorted[(3 * n) // 4] if n >= 4 else all_y_sorted[-1]
     iqr = q3 - q1
-    y_min = max(0, q1 - 1.5 * iqr)
+    y_min = q1 - 1.5 * iqr
     y_max = q3 + 1.5 * iqr
     y_min = min(y_min, min(all_y) * 0.95)
     y_max = max(y_max, min(all_y) * 1.3)
@@ -112,8 +113,8 @@ def _render_scatter_plot_image(
 
     ax.set_ylim(y_min, y_max)
     ax.set_xlabel('attempt', color='#aaa', fontsize=11)
-    ax.set_ylabel('ms', color='#aaa', fontsize=11)
-    ax.set_title('Speed by Attempt (lower=better)', color='#eee', fontsize=13, fontweight='bold')
+    ax.set_ylabel('score', color='#aaa', fontsize=11)
+    ax.set_title('Score by Attempt (higher=better)', color='#eee', fontsize=13, fontweight='bold')
     ax.tick_params(colors='#888', labelsize=10)
     ax.spines['bottom'].set_color('#555')
     ax.spines['left'].set_color('#555')
@@ -398,20 +399,21 @@ class ScatterPlotWidget(Vertical):
 
 
 class GlobalPanel(Static):
-    def __init__(self, root: Path):
+    def __init__(self, repo_root: Path, run_dir: Path):
         super().__init__()
-        self.root = root
+        self.repo_root = repo_root
+        self.run_dir = run_dir
         self.commits: list[str] = []
         self.csv_rows: list[dict[str, str]] = []
-        self.kernel_speeds: dict[str, list[float]] = {}  # kernel -> list of speeds
-        self.kernel_scatter: dict[str, list[tuple[int, float]]] = {}  # kernel -> [(idx, speed), ...]
+        self.kernel_speeds: dict[str, list[float]] = {}  # topic -> list of scores
+        self.kernel_scatter: dict[str, list[tuple[int, float]]] = {}  # topic -> [(idx, score), ...]
         self.status: str = ""
 
     def poll(self) -> None:
         # Latest 2 commits
         try:
             proc = subprocess.run(
-                ["git", "-C", str(self.root), "--no-pager", "log", "-2", "--oneline"],
+                ["git", "-C", str(self.repo_root), "--no-pager", "log", "-2", "--oneline"],
                 text=True,
                 capture_output=True,
                 check=False,
@@ -422,31 +424,31 @@ class GlobalPanel(Static):
             self.commits = []
 
         # Parse full CSV for sparklines and last 3 rows
-        logs = self.root / "triton_attempts" / "logs.csv"
+        logs = self.run_dir / "logs.csv"
         all_rows = _parse_csv_rows(logs)
         self.csv_rows = all_rows[-3:] if all_rows else []
 
-        # Group speeds by kernel for sparklines AND scatter plot
+        # Group scores by topic for sparklines AND scatter plot
         self.kernel_speeds = {}
         self.kernel_scatter = {}
         global_idx = 0
         for row in all_rows:
-            kernel = row.get("kernel_name", "")
+            kernel = row.get("topic", "")
             try:
-                speed = float(row.get("speed_ms", "0"))
-                if kernel and speed > 0:
+                score = float(row.get("score", "0"))
+                if kernel:
                     if kernel not in self.kernel_speeds:
                         self.kernel_speeds[kernel] = []
                         self.kernel_scatter[kernel] = []
-                    self.kernel_speeds[kernel].append(speed)
-                    self.kernel_scatter[kernel].append((global_idx, speed))
+                    self.kernel_speeds[kernel].append(score)
+                    self.kernel_scatter[kernel].append((global_idx, score))
                     global_idx += 1
             except (ValueError, TypeError):
                 global_idx += 1  # still increment for failed rows
 
     def render_text(self) -> str:
         lines: list[str] = []
-        lines.append(f"[bold]ralph_tui[/bold]  {self.root}  [dim]{_now_local()}[/dim]")
+        lines.append(f"[bold]ralph_tui[/bold]  run_dir={self.run_dir}  [dim]{_now_local()}[/dim]")
         if self.status:
             lines.append(f"[yellow]{_one_line(self.status, 520)}[/yellow]")
         lines.append("")
@@ -460,17 +462,17 @@ class GlobalPanel(Static):
 
         # Speed stats per kernel (plain text, no sparklines)
         lines.append("")
-        lines.append("[bold]Speed by kernel[/bold]")
+        lines.append("[bold]Score by topic[/bold]")
         if not self.kernel_speeds:
             lines.append("  [dim](no data)[/dim]")
         else:
             for kernel, speeds in sorted(self.kernel_speeds.items()):
-                best = min(speeds)
+                best = max(speeds)
                 latest = speeds[-1]
                 # Color: green if latest is near best, yellow if mid, red if worst
-                if latest <= best * 1.05:
+                if best != 0 and latest >= best * 0.95:
                     color = "green"
-                elif latest <= best * 1.2:
+                elif best != 0 and latest >= best * 0.8:
                     color = "yellow"
                 else:
                     color = "red"
@@ -483,15 +485,15 @@ class GlobalPanel(Static):
             lines.append("  [dim](none)[/dim]")
         else:
             # Header - wider columns
-            lines.append(f"  {'kernel':<20} {'a':>2} {'try':>3} {'speed':>7}  description")
-            lines.append(f"  {'-'*20} {'-'*2} {'-'*3} {'-'*7}  {'-'*70}")
+            lines.append(f"  {'topic':<20} {'a':>2} {'try':>3} {'score':>9}  description")
+            lines.append(f"  {'-'*20} {'-'*2} {'-'*3} {'-'*9}  {'-'*70}")
             for row in self.csv_rows:
-                kernel = row.get("kernel_name", "?")[:20]
+                kernel = row.get("topic", "?")[:20]
                 agent = row.get("agent_id", "?")
                 try_id = row.get("try_id", "?")
-                speed = row.get("speed_ms", "?")
+                speed = row.get("score", "?")
                 desc = row.get("short_description", "")[:80]  # Much wider
-                lines.append(f"  {kernel:<20} {agent:>2} {try_id:>3} {speed:>7}  {desc}")
+                lines.append(f"  {kernel:<20} {agent:>2} {try_id:>3} {speed:>9}  {desc}")
 
         lines.append("")
         return "\n".join(lines)
@@ -543,11 +545,12 @@ class RalphTUI(App):
     }
     """
 
-    def __init__(self, root: Path):
+    def __init__(self, repo_root: Path, run_dir: Path):
         super().__init__()
-        self.root = root
-        state_dir = self.root / "triton_attempts" / "state"
-        sessions_dir = self.root / "triton_attempts" / "_sessions"
+        self.repo_root = repo_root
+        self.run_dir = run_dir
+        state_dir = self.run_dir / "state"
+        sessions_dir = self.run_dir / "_sessions"
 
         # Detect N agents from files (look for agent_*_live.jsonl)
         self.num_agents = self._detect_num_agents(state_dir, sessions_dir)
@@ -562,7 +565,7 @@ class RalphTUI(App):
             self.followers[aid] = FileFollower(state_dir / f"agent_{aid}_live.jsonl")
             self.stdout_followers[aid] = FileFollower(sessions_dir / f"agent_{aid}_stdout.log")
 
-        self.global_panel = GlobalPanel(self.root)
+        self.global_panel = GlobalPanel(self.repo_root, self.run_dir)
         self.scatter_widget = ScatterPlotWidget()
         self.agent_panels: dict[int, AgentPanel] = {}
         self.nav_label: Static | None = None
@@ -655,42 +658,6 @@ class RalphTUI(App):
         self._poll_global()
         self._poll_agents()
 
-    def _read_loop_pid(self) -> int | None:
-        state_dir = self.root / "triton_attempts" / "state"
-        candidates = [
-            state_dir / "ralph_loop_pid.txt",
-            state_dir / "ralph_loop_lock" / "pid",
-        ]
-        for p in candidates:
-            try:
-                s = p.read_text(encoding="utf-8", errors="replace").strip()
-            except FileNotFoundError:
-                continue
-            if not s.isdigit():
-                continue
-            pid = int(s)
-            if pid <= 1:
-                continue
-            return pid
-        return None
-
-    def _pid_cmdline(self, pid: int) -> str:
-        try:
-            proc = subprocess.run(
-                ["ps", "-p", str(pid), "-o", "command="],
-                text=True,
-                capture_output=True,
-                check=False,
-            )
-            return (proc.stdout or "").strip()
-        except Exception:
-            return ""
-
-    def _looks_like_ralph_loop(self, cmdline: str) -> bool:
-        if not cmdline:
-            return False
-        return "ralph_loop.sh" in cmdline or "triton_attempts/ralph_loop.sh" in cmdline
-
     def _pid_alive(self, pid: int) -> bool:
         try:
             os.kill(pid, 0)
@@ -717,7 +684,7 @@ class RalphTUI(App):
         except Exception:
             return []
 
-        root = str(self.root)
+        root = str(self.repo_root)
         mine = os.getpid()
         out = proc.stdout or ""
         pids: set[int] = set()
@@ -747,127 +714,26 @@ class RalphTUI(App):
             except Exception:
                 continue
 
-    def _kill_loop(self) -> None:
-        pid = self._read_loop_pid()
-        if pid is None:
-            return
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except ProcessLookupError:
-            return
-        except PermissionError:
-            return
-
     async def action_kill_and_quit(self) -> None:
-        pid = self._read_loop_pid()
-        if pid is None:
-            self._set_status("No ralph_loop PID file found; exiting.")
+        pids = self._repo_process_pids(match_any=("ralph.py worker", "codex exec", "claude -p"))
+        if not pids:
+            self._set_status("No in-repo worker processes found; exiting.")
             await sleep(0.2)
             self.exit()
             return
 
-        # If the pid is stale, clean it up and exit (common if the loop crashed or was killed elsewhere).
-        if not self._pid_alive(pid):
-            # Still proactively kill any in-repo Codex agent processes so they don't keep spending tokens.
-            extra = self._repo_process_pids(match_any=("triton_attempts/run_agent_loop.sh", "codex exec"))
-            if extra:
-                self._set_status(f"Loop pid {pid} is stale; stopping {len(extra)} agent processes…")
-                self._kill_pids(extra, signal.SIGTERM)
-                await sleep(0.5)
-                self._kill_pids(extra, signal.SIGKILL)
-
-            state_dir = self.root / "triton_attempts" / "state"
-            lock_dir = state_dir / "ralph_loop_lock"
-            pid_file = state_dir / "ralph_loop_pid.txt"
-            try:
-                if lock_dir.exists():
-                    import shutil
-
-                    shutil.rmtree(lock_dir, ignore_errors=True)
-            except Exception:
-                pass
-            try:
-                if pid_file.exists() and pid_file.read_text(encoding="utf-8", errors="replace").strip() == str(pid):
-                    pid_file.unlink()
-            except Exception:
-                pass
-            self._set_status(f"ralph_loop pid {pid} already stopped; cleaned stale state.")
-            await sleep(0.5)
-            self.exit()
-            return
-
-        cmdline = self._pid_cmdline(pid)
-        if not self._looks_like_ralph_loop(cmdline):
-            shown = _one_line(cmdline or "(missing cmdline)", 120)
-            self._set_status(f"Refusing to kill pid {pid} (doesn't look like ralph_loop): {shown}")
-            await sleep(0.8)
-            self.exit()
-            return
-
-        self._set_status(f"Killing ralph_loop pid {pid}… (and stopping agents)")
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except ProcessLookupError:
-            self._set_status(f"ralph_loop pid {pid} already stopped.")
+        self._set_status(f"Stopping {len(pids)} worker processes…")
+        self._kill_pids(pids, signal.SIGTERM)
+        await sleep(0.8)
+        # Escalate if anything is still alive.
+        still = [pid for pid in pids if self._pid_alive(pid)]
+        if still:
+            self._set_status(f"Sending SIGKILL to {len(still)} processes…")
+            self._kill_pids(still, signal.SIGKILL)
             await sleep(0.3)
-            self.exit()
-            return
-        except PermissionError:
-            self._set_status(f"Permission error sending SIGTERM to pid {pid}.")
-            await sleep(1.0)
-            self.exit()
-            return
 
-        # Stop any in-repo Codex agent processes quickly to avoid token spend.
-        extra = self._repo_process_pids(match_any=("triton_attempts/run_agent_loop.sh", "codex exec"))
-        if extra:
-            self._kill_pids(extra, signal.SIGTERM)
-
-        # Wait for graceful shutdown.
-        for _ in range(40):  # ~10s
-            if not self._pid_alive(pid):
-                break
-            await sleep(0.25)
-
-        if self._pid_alive(pid):
-            self._set_status(f"pid {pid} still running; sending SIGKILL…")
-            try:
-                os.kill(pid, signal.SIGKILL)
-            except Exception:
-                pass
-            if extra:
-                self._kill_pids(extra, signal.SIGKILL)
-            for _ in range(20):  # ~5s
-                if not self._pid_alive(pid):
-                    break
-                await sleep(0.25)
-
-        # Best-effort cleanup of stale lock/pid files once the loop is gone.
-        state_dir = self.root / "triton_attempts" / "state"
-        lock_dir = state_dir / "ralph_loop_lock"
-        pid_file = state_dir / "ralph_loop_pid.txt"
-        try:
-            if lock_dir.exists() and not self._pid_alive(pid):
-                import shutil
-
-                shutil.rmtree(lock_dir, ignore_errors=True)
-        except Exception:
-            pass
-        try:
-            if pid_file.exists():
-                s = pid_file.read_text(encoding="utf-8", errors="replace").strip()
-                if s == str(pid):
-                    pid_file.unlink()
-        except Exception:
-            pass
-
-        if self._pid_alive(pid):
-            self._set_status(f"Failed to stop pid {pid}. You may need: ./triton_attempts/reset_state.sh --all")
-            await sleep(1.2)
-        else:
-            self._set_status(f"Stopped ralph_loop pid {pid}.")
-            await sleep(0.4)
-
+        self._set_status("Stopped.")
+        await sleep(0.3)
         self.exit()
 
     def action_detach(self) -> None:
@@ -897,29 +763,38 @@ class RalphTUI(App):
                         continue
                     self.agent_state[aid].on_event(ev)
             else:
-                # Fallback: parse human-readable stream logs.
-                for ln in self.stdout_followers[aid].read_new_lines():
-                    # Example:
-                    # [agent 1] [2026-...][agent 1][try 10] cmd[GPU] ✔ exit=0 ...
-                    if "cmd[" in ln and (" ▶ " in ln or " ✔ " in ln):
-                        tag = ln.split("cmd[", 1)[1].split("]", 1)[0]
-                        status = "running" if " ▶ " in ln else ("ok" if " exit=0 " in ln else "fail")
-                        summary = _one_line(ln.split("cmd", 1)[1], 220)
-                        self.agent_state[aid].add_action(Action(ts="", tag=tag, status=status, summary=summary))
-                    elif "file_change ✔" in ln:
-                        self.agent_state[aid].add_action(Action(ts="", tag="W", status="ok", summary=_one_line(ln, 220)))
-                    elif "agent_message:" in ln or "last_message:" in ln:
-                        # Message body lines come right after; best-effort: store the header line.
-                        self.agent_state[aid].add_message(_one_line(ln, 500))
+                    # Fallback: just surface the latest non-empty lines from the worker stdout log.
+                    for ln in self.stdout_followers[aid].read_new_lines():
+                        s = ln.strip()
+                        if not s:
+                            continue
+                        # Treat try markers as actions; everything else as messages.
+                        if s.startswith("=== try"):
+                            self.agent_state[aid].add_action(Action(ts="", tag="try", status="running", summary=_one_line(s, 220)))
+                        elif s.startswith("=== exit_code="):
+                            self.agent_state[aid].add_action(Action(ts="", tag="exit", status="ok", summary=_one_line(s, 220)))
+                        else:
+                            self.agent_state[aid].add_message(_one_line(s, 500))
 
         # Only refresh visible agent panels
         self._refresh_agent_panels()
 
 
 def main() -> int:
-    root = Path(__file__).resolve().parents[1]
-    os.chdir(root)
-    app = RalphTUI(root)
+    parser = argparse.ArgumentParser(description="ralph_tui")
+    parser.add_argument(
+        "--run-dir",
+        default=os.environ.get("RALPH_RUN_DIR", "."),
+        help="Path (relative to repo root) containing logs.csv/state/_sessions (default: env RALPH_RUN_DIR or '.')",
+    )
+    args = parser.parse_args()
+
+    repo_root = Path(__file__).resolve().parent
+    run_dir = Path(args.run_dir)
+    if not run_dir.is_absolute():
+        run_dir = (repo_root / run_dir).resolve()
+    os.chdir(repo_root)
+    app = RalphTUI(repo_root, run_dir)
     app.run()
     return 0
 
