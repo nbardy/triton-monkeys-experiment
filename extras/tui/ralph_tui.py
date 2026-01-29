@@ -34,7 +34,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover
     print("Missing dependency: textual")
     print("Install:")
-    print("  uv pip install -r requirements.txt")
+    print("  python3 -m pip install -r extras/tui/requirements.txt")
     raise SystemExit(2)
 
 # matplotlib + textual-image for Kitty graphics (pixel-perfect plots)
@@ -62,6 +62,13 @@ def _tail_lines(path: Path, n: int) -> list[str]:
     except FileNotFoundError:
         return []
     return data[-n:]
+
+
+def _find_repo_root(start: Path) -> Path:
+    for p in [start, *start.parents]:
+        if (p / ".git").exists():
+            return p
+    return start
 
 
 def _render_scatter_plot_image(
@@ -789,7 +796,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    repo_root = Path(__file__).resolve().parent
+    repo_root = _find_repo_root(Path(__file__).resolve().parent)
     run_dir = Path(args.run_dir)
     if not run_dir.is_absolute():
         run_dir = (repo_root / run_dir).resolve()

@@ -81,8 +81,8 @@ $EDITOR targets/my_target/BRIEF.md
 # Example: 2 Claude Opus workers + 1 Codex GPT-5.2 worker (medium reasoning)
 ./ralph.sh --target targets/my_target --workers claude:opus:2 codex:gpt-5.2:medium:1 --iters 25
 
-# In another terminal, monitor with the TUI
-./ralph_tui.sh --run-dir targets/my_target
+# (Optional) monitor with the TUI (extra deps)
+./extras/tui/ralph_tui.sh --run-dir targets/my_target
 ```
 
 ### 4. Review results
@@ -177,7 +177,7 @@ Example (PixelDiT train-loop brief lives at `targets/pixeldt/BRIEF.md`):
 
 ```bash
 ./ralph.sh --target targets/pixeldt --workers claude:opus:2 codex:gpt-5.2:medium:1 --iters 500
-./ralph_tui.sh --run-dir targets/pixeldt
+./extras/tui/ralph_tui.sh --run-dir targets/pixeldt
 ```
 
 To create a new target (e.g. shader optimization), copy `targets/_template/` to `targets/<name>/` and edit `BRIEF.md`.
@@ -212,11 +212,15 @@ The TUI shows 2 agents at a time. With N agents running, use `Ctrl+←/→` to n
 
 ```
 ralph-loop/
-├── ralph.py                # Single Python driver (run/record/reset)
+├── ralph.py                # Single Python driver (run/record)
 ├── ralph.sh                # Thin wrapper (defaults to `run`)
-├── ralph_tui.py            # Monitoring TUI
-├── ralph_tui.sh            # TUI wrapper
 ├── requirements.txt
+│
+├── extras/
+│   └── tui/                # Optional TUI (requires extra deps)
+│       ├── ralph_tui.py
+│       ├── ralph_tui.sh
+│       └── requirements.txt
 │
 ├── config/
 │   └── prompt_template.md  # Core prompt (generic)
@@ -251,6 +255,7 @@ Results from 70+ attempts:
 - Claude Code CLI and/or Codex CLI (for running agents)
 - Modal account (for GPU benchmarking, or adapt `bench_base.py` for your infra)
 - Git (for tracking attempts)
+- (Optional) TUI: `pip install -r extras/tui/requirements.txt`
 
 ## License
 

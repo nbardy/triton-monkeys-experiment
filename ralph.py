@@ -11,10 +11,11 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 
 REPO_ROOT = Path(__file__).resolve().parent
+DEFAULT_PROMPT_TEMPLATE = REPO_ROOT / "config" / "prompt_template.md"
+LEARNINGS_TAIL_LINES = 120
 
 
 @dataclass(frozen=True)
@@ -40,14 +41,6 @@ def _run_dir(run_dir: str) -> Path:
             raise SystemExit(f"ERROR: --run-dir must be inside repo: {run_dir}")
         return (REPO_ROOT / rel).resolve()
     return (REPO_ROOT / run_dir).resolve()
-
-
-def _read_head(path: Path, n_lines: int) -> str:
-    try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    except FileNotFoundError:
-        return ""
-    return "\n".join(lines[:n_lines]).rstrip() + ("\n" if lines else "")
 
 
 def _read_tail(path: Path, n_lines: int) -> str:
@@ -144,14 +137,12 @@ def _best_by_topic(logs_csv: Path, top_n: int = 10) -> list[tuple[str, float]]:
 
 def build_prompt(
     *,
-    prompt_template: Path,
     run_dir: Path,
     agent_id: int,
     try_id: int,
     backend: str,
     model: str,
     note_path: Path,
-    context_lines: int,
 ) -> str:
     brief = run_dir / "BRIEF.md"
     learnings = run_dir / "learnings.md"
@@ -169,24 +160,20 @@ def build_prompt(
     parts.append(f"- NOTE_PATH: {_rel_to_repo(note_path)}\n")
     parts.append("\n")
 
-    parts.append(prompt_template.read_text(encoding="utf-8", errors="replace").rstrip() + "\n")
+    parts.append(DEFAULT_PROMPT_TEMPLATE.read_text(encoding="utf-8", errors="replace").rstrip() + "\n")
     parts.append("\n")
-    parts.append("## Auto-injected context (head)\n\n")
+    parts.append("## Auto-injected context\n\n")
 
     if brief.exists():
         parts.append(f"### {_rel_to_repo(brief)}\n\n")
-        parts.append(_read_head(brief, context_lines))
+        parts.append(brief.read_text(encoding="utf-8", errors="replace").rstrip() + "\n")
         parts.append("\n")
     else:
         parts.append(f"### (missing) {_rel_to_repo(brief)}\n\n")
         parts.append("Create this file. It is the only target-specific input.\n\n")
 
-    parts.append(f"### {_rel_to_repo(learnings)}\n\n")
-    parts.append(_read_head(learnings, context_lines))
-    parts.append("\n")
-
-    parts.append(f"### {_rel_to_repo(logs)} (tail)\n\n")
-    parts.append(_read_tail(logs, 20))
+    parts.append(f"### {_rel_to_repo(learnings)} (tail)\n\n")
+    parts.append(_read_tail(learnings, LEARNINGS_TAIL_LINES))
     parts.append("\n")
 
     best = _best_by_topic(logs, top_n=10)
@@ -197,16 +184,6 @@ def build_prompt(
         for topic, score in best:
             parts.append(f"- {topic}: {score}\n")
         parts.append("\n")
-
-    notes = sorted((run_dir / "agent_notes").glob("*.md"), reverse=True)[:2]
-    parts.append("### agent_notes (latest 2; head)\n\n")
-    if not notes:
-        parts.append("(none)\n\n")
-    else:
-        for p in notes:
-            parts.append(f"#### {p.name}\n\n")
-            parts.append(_read_head(p, context_lines))
-            parts.append("\n")
 
     return "".join(parts)
 
@@ -220,8 +197,6 @@ def _run_backend(
     cwd: Path,
     stdout_path: Path,
     stderr_path: Path,
-    codex_sandbox: str,
-    codex_approval: str,
     codex_unsafe: bool,
     env: dict[str, str],
 ) -> int:
@@ -243,9 +218,7 @@ def _run_backend(
         if codex_unsafe:
             cmd.append("--dangerously-bypass-approvals-and-sandbox")
         else:
-            cmd += ["-s", codex_sandbox, "-a", codex_approval]
-            if codex_sandbox == "workspace-write":
-                cmd += ["-c", "sandbox_workspace_write.network_access=true"]
+            cmd += ["-s", "workspace-write", "-a", "never"]
             if reasoning_effort:
                 cmd += ["-c", f'model_reasoning_effort="{reasoning_effort}"']
             cmd += ["--add-dir", str(cwd), "--add-dir", str(cwd / ".git")]
@@ -300,16 +273,6 @@ def cmd_run(args: argparse.Namespace) -> int:
             w.backend,
             "--model",
             w.model,
-            "--prompt",
-            args.prompt,
-            "--context-lines",
-            str(args.context_lines),
-            "--sleep-secs",
-            str(args.sleep_secs),
-            "--codex-sandbox",
-            args.codex_sandbox,
-            "--codex-approval",
-            args.codex_approval,
         ]
         if w.reasoning_effort:
             cmd += ["--reasoning-effort", w.reasoning_effort]
@@ -356,14 +319,12 @@ def cmd_worker(args: argparse.Namespace) -> int:
         note_path = notes_dir / f"{ts}_agent_{args.agent_id}.md"
 
         prompt = build_prompt(
-            prompt_template=(REPO_ROOT / args.prompt).resolve(),
             run_dir=run_dir,
             agent_id=args.agent_id,
             try_id=try_id,
             backend=args.backend,
             model=args.model,
             note_path=note_path,
-            context_lines=args.context_lines,
         )
 
         prompt_path.write_text(prompt, encoding="utf-8")
@@ -387,8 +348,6 @@ def cmd_worker(args: argparse.Namespace) -> int:
             cwd=REPO_ROOT,
             stdout_path=stream_path,
             stderr_path=stderr_path,
-            codex_sandbox=args.codex_sandbox,
-            codex_approval=args.codex_approval,
             codex_unsafe=args.codex_unsafe,
             env=env,
         )
@@ -414,8 +373,6 @@ def cmd_worker(args: argparse.Namespace) -> int:
                 f"Expected note at: `{_rel_to_repo(note_path)}`\n",
                 encoding="utf-8",
             )
-
-        time.sleep(args.sleep_secs)
 
     return 0
 
@@ -592,62 +549,6 @@ def cmd_record(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_new_attempt(args: argparse.Namespace) -> int:
-    run_dir = _run_dir(args.run_dir)
-    topic = args.topic.strip()
-    if not topic:
-        raise SystemExit("ERROR: topic must be non-empty")
-    # Conservative folder name.
-    folder = re.sub(r"[^a-z0-9_]+", "_", topic.lower()).strip("_") or "attempt"
-    attempt_dir = run_dir / "attempts" / folder / f"agent_{args.agent_id}_try_{args.try_id}"
-    attempt_dir.mkdir(parents=True, exist_ok=True)
-    readme = attempt_dir / "README.md"
-    if not readme.exists():
-        readme.write_text(
-            f"# {folder} / agent {args.agent_id} / try {args.try_id}\n\n"
-            "- Goal:\n"
-            "- Hypothesis:\n"
-            "- What changed:\n"
-            "- How to run:\n\n"
-            "## Files\n\n"
-            "- `main.py` (or similar)\n"
-            "- `bench.py` (or similar)\n"
-            "- `results.txt`\n",
-            encoding="utf-8",
-        )
-    print(_rel_to_repo(attempt_dir))
-    return 0
-
-
-def cmd_reset(args: argparse.Namespace) -> int:
-    run_dir = _run_dir(args.run_dir)
-    state_dir = run_dir / "state"
-    if args.all or args.agent_id is None:
-        if state_dir.exists():
-            for p in state_dir.glob("*"):
-                try:
-                    if p.is_file():
-                        p.unlink()
-                    else:
-                        subprocess.run(["rm", "-rf", str(p)], check=False)
-                except Exception:
-                    pass
-        print(f"Reset: {_rel_to_repo(state_dir)}")
-        return 0
-
-    state_dir.mkdir(parents=True, exist_ok=True)
-    f = state_dir / f"agent_{args.agent_id}_next_try.txt"
-    f.write_text("1\n", encoding="utf-8")
-    print(f"Reset: {_rel_to_repo(f)} = 1")
-    return 0
-
-
-def cmd_tui(args: argparse.Namespace) -> int:
-    run_dir = _run_dir(args.run_dir)
-    cmd = [sys.executable, str(REPO_ROOT / "ralph_tui.py"), "--run-dir", _rel_to_repo(run_dir)]
-    raise SystemExit(subprocess.call(cmd, cwd=str(REPO_ROOT)))
-
-
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="ralph")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -656,11 +557,6 @@ def main(argv: list[str]) -> int:
     run.add_argument("--run-dir", "--target", required=True)
     run.add_argument("--workers", nargs="+", required=True)
     run.add_argument("--iters", "--iterations", type=int, default=20)
-    run.add_argument("--prompt", default="config/prompt_template.md")
-    run.add_argument("--context-lines", type=int, default=120)
-    run.add_argument("--sleep-secs", type=float, default=2.0)
-    run.add_argument("--codex-sandbox", default="workspace-write")
-    run.add_argument("--codex-approval", default="never")
     run.add_argument("--codex-unsafe", action="store_true")
     run.set_defaults(fn=cmd_run)
 
@@ -671,11 +567,6 @@ def main(argv: list[str]) -> int:
     worker.add_argument("--backend", choices=["claude", "codex"], required=True)
     worker.add_argument("--model", required=True)
     worker.add_argument("--reasoning-effort", default=None)
-    worker.add_argument("--prompt", default="config/prompt_template.md")
-    worker.add_argument("--context-lines", type=int, default=120)
-    worker.add_argument("--sleep-secs", type=float, default=2.0)
-    worker.add_argument("--codex-sandbox", default="workspace-write")
-    worker.add_argument("--codex-approval", default="never")
     worker.add_argument("--codex-unsafe", action="store_true")
     worker.set_defaults(fn=cmd_worker)
 
@@ -691,23 +582,6 @@ def main(argv: list[str]) -> int:
     rec.add_argument("note_file")
     rec.add_argument("--extra-file", action="append")
     rec.set_defaults(fn=cmd_record)
-
-    na = sub.add_parser("new-attempt", help="Create an attempt folder stub")
-    na.add_argument("--run-dir", "--target", required=True)
-    na.add_argument("topic")
-    na.add_argument("agent_id", type=int)
-    na.add_argument("try_id", type=int)
-    na.set_defaults(fn=cmd_new_attempt)
-
-    rs = sub.add_parser("reset", help="Reset try counters for a run dir")
-    rs.add_argument("--run-dir", "--target", required=True)
-    rs.add_argument("--all", action="store_true")
-    rs.add_argument("--agent-id", type=int)
-    rs.set_defaults(fn=cmd_reset)
-
-    tui = sub.add_parser("tui", help="Launch TUI")
-    tui.add_argument("--run-dir", "--target", required=True)
-    tui.set_defaults(fn=cmd_tui)
 
     args = p.parse_args(argv)
     return int(args.fn(args))

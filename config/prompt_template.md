@@ -11,7 +11,7 @@ You are running inside an automated loop. Do **exactly one** attempt and then st
 ## How this repo works (the one loop)
 
 This run is rooted at `<RUN_DIR>` (see metadata). Target-specific instructions live in:
-- `<RUN_DIR>/BRIEF.md` (the only required target input; injected head is included in this prompt)
+- `<RUN_DIR>/BRIEF.md` (the only required target input; injected in this prompt)
 
 Each attempt produces:
 - code/artifacts in `<RUN_DIR>/attempts/<topic>/agent_<AGENT_ID>_try_<TRY_ID>/`
@@ -63,12 +63,12 @@ Before acting, write:
 
 ## Suggested workflow (one attempt)
 
-1. Read injected brief + learnings + recent logs (already in this prompt).
+1. Read injected brief + learnings + best scores (already in this prompt).
 2. Choose ONE hypothesis.
-3. Create your attempt folder:
+3. Create your attempt folder (keep `<topic>` a simple slug like `compile_graphbreaks`):
 
 ```bash
-./ralph.sh new-attempt --run-dir "$RUN_DIR" "<topic>" "$AGENT_ID" "$TRY_ID"
+mkdir -p "$RUN_DIR/attempts/<topic>/agent_${AGENT_ID}_try_${TRY_ID}"
 ```
 
 4. Implement the minimal change and the minimal bench needed to measure.
@@ -97,4 +97,3 @@ Include a section like:
 - ...
 - ...
 ```
-

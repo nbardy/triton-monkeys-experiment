@@ -9,7 +9,7 @@ if [[ "${cmd}" == "--help" || "${cmd}" == "-h" ]]; then
   exec python3 "${ROOT_DIR}/ralph.py" --help
 fi
 case "${cmd}" in
-  run|worker|record|new-attempt|reset|tui)
+  run|worker|record)
     exec python3 "${ROOT_DIR}/ralph.py" "$@"
     ;;
   *)
