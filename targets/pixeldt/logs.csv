@@ -1,0 +1,2 @@
+timestamp,agent_id,try_id,topic,score,metric,short_description,main_file,note_file,git_sha
+2026-01-29_145603,3,1,sdpa_global_attn,1.0741,speedup,global_attn: use SDPA vs manual,targets/pixeldt/attempts/sdpa_global_attn/agent_3_try_1/bench_hourglass_sdpa_ab_modal.py,targets/pixeldt/agent_notes/2026-01-29_144526_agent_3.md,bd2f2be
