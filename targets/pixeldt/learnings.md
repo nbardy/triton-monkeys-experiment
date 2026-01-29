@@ -148,3 +148,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_184601 agent4 try18 triton_autotune_pointwise_convmixer (a1d35f9)
 - On Modal H100 with `torch 2.10.0+cu128`, `torch._inductor.config.triton.autotune_pointwise` defaults to **True**, so forcing it to `True` is a no-op for A/B work.
 - Always print the knob’s default value inside the Modal job; compiling “identical” graphs twice can still show ~0.1–1% swings from autotune noise.
+
+### 2026-01-29_185257 agent3 try17 compile_mode_foldln_convmixer (38b918c)
+- For Fold-LN ConvMixer at the sheet-mode `k24` train shape on H100, `torch.compile(mode="max-autotune")` is a **~2%** win over `mode="reduce-overhead"` (here **1.0204x** total fwd+bwd speedup).
+- When comparing compile modes, run an explicit A/B in one Modal job (and keep the baseline/candidate order explicit) to reduce noise for ~1–2% deltas.
