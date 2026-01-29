@@ -210,8 +210,6 @@ def _run_backend(
             "--model",
             model,
             "--dangerously-skip-permissions",
-            "--output-format",
-            "stream-json",
         ]
     elif backend == "codex":
         cmd = ["codex", "exec", "-m", model, "-C", str(cwd)]
