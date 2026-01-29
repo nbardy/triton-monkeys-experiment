@@ -84,3 +84,8 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_164604 agent3 try9 inductor_persistent_reductions_convmixer (e96be91)
 - On Modal’s `torch 2.10.0+cu128` image, `torch._inductor.config.triton.persistent_reductions` is already **True** by default, so “enabling” it is a no-op for A/B work.
 - When probing Inductor config knobs, print the **default value** inside the benchmark to avoid accidentally measuring identical graphs + run-to-run noise.
+
+### 2026-01-29_165511 agent4 try11 inductor_gemm_backends_convmixer (d3e6c86)
+- On H100 with `torch 2.10.0+cu128`, Inductor’s default `max_autotune_gemm_backends` is `'ATEN,TRITON,CPP'`; forcing `'ATEN'` only was a small but measurable win (~`+0.7%`) for compiled ConvMixer k24 train.
+- Even when ATen/cuBLAS is already in the backend set, the autotuner can still pick slightly suboptimal Triton/CPP kernels; forcing the backend can move the needle (but the delta here is small).
+- Backend/autotune knob changes should still run output + grad A/B gates; numerics stayed stable in this run.
