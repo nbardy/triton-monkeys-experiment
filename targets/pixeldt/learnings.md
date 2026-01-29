@@ -102,3 +102,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_171619 agent4 try13 compile_dynamic_false_convmixer (30dc7bb)
 - On Modal H100 with `torch 2.10.0+cu128`, `torch.compile(dynamic=False)` is a ~**0%** change for compiled ConvMixer at k24 train shapes (here **0.9987x**, slightly slower).
 - For compute-heavy blocks, dynamic-shape guard overhead appears negligible vs GEMM/conv cost; shape-specialization alone may not move end-to-end latency.
+
+### 2026-01-29_171759 agent3 try11 fold_ln_affine_global_attn (abc26b6)
+- Folding LN affine into AdaLN is **not** universally a win: for compiled SDPA `global_attn` at `k12`, it was **~3% slower** (0.969x).
+- For attention blocks, the fused LN+affine kernel (or Inductor’s lowering) can beat “move affine to B×D then reapply” rewrites; treat fold tricks as workload-specific.
