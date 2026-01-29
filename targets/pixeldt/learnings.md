@@ -39,3 +39,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_153203 agent3 try4 compile_convmixer_cudagraphs (9920049)
 - On torch **2.10**, `torch.compile` raises if you pass both `mode=` and `options=`; use `torch._inductor.config.patch({"triton.cudagraphs": ...})` when you need to toggle a single Inductor flag under a fixed `mode`.
 - For Hourglass ConvMixer (k24 train shape), enabling `triton.cudagraphs` on top of `mode="max-autotune"` is a **~0%** change (here **1.0007x**); likely already enabled by the mode or not a limiting factor for this workload.
+
+### 2026-01-29_153323 agent4 try5 rmsnorm_perceiver_q (49a01f3)
+- `perceiver_q`’s manual RMSNorm + to_q projection is highly sensitive to RMSNorm implementation; fused RMSNorm improves fwd+bwd by ~**1.86x** on H100 at (ctx_batch=1, latents=64, ctx_dim=1024, bf16 train).
+- For small-M GEMMs (here M=64), extra casts + multi-kernel normalization can dominate; swapping to fused norm ops can yield outsized wins.
