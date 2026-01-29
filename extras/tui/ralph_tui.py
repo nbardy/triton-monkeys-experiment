@@ -788,8 +788,16 @@ class RalphTUI(App):
                             continue
                         # Treat try markers as actions; everything else as messages.
                         if s.startswith("=== try"):
+                            # Example: "=== try 3 @ 2026-... backend=... model=... ==="
+                            try:
+                                try_s = s.split("=== try", 1)[1].split("@", 1)[0].strip()
+                                self.agent_state[aid].current_try = try_s or self.agent_state[aid].current_try
+                            except Exception:
+                                pass
+                            self.agent_state[aid].running = True
                             self.agent_state[aid].add_action(Action(ts="", tag="try", status="running", summary=_one_line(s, 220)))
                         elif s.startswith("=== exit_code="):
+                            self.agent_state[aid].running = False
                             self.agent_state[aid].add_action(Action(ts="", tag="exit", status="ok", summary=_one_line(s, 220)))
                         else:
                             self.agent_state[aid].add_message(_one_line(s, 500))
