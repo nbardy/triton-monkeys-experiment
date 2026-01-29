@@ -15,3 +15,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 - On H100 at (B=104, N=144, dim=1024, heads=16, bf16 train), SDPA attention is ~**1.09x** faster end-to-end vs explicit matmul+softmax.
 - The win here comes from faster **forward** (SDPA fwd down ~32%), while **backward** was slightly slower; measure total, not just fwd.
 - For bf16 A/B correctness on large params, elementwise grad checks are noisy; relative L2 checks are stable and still catch real drift.
+
+### 2026-01-29_150755 agent4 try2 compile_convmixer (0999cea)
+- For ConvMixer at (B=104, N=576, dim=1024, bf16 train) on H100, `torch.compile` can be a big win (~**1.35x** total), improving both forward and backward.
+- Even “semantics-preserving” compiler changes should run an A/B output+grad check with tolerances; diffs are small but non-zero.
