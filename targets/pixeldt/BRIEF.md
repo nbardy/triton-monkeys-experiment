@@ -1,48 +1,57 @@
-# PixelDiT Swarm Brief (Overnight ROI)
+# PixelDiT Hourglass Microbench Brief (Overnight)
 
-Goal: maximize **end-to-end training throughput** (it/s) by fixing the *boring high-ROI stuff* first:
-`torch.compile` stability, graph breaks, CPU↔GPU syncs, shape bucketing, and optimizer step time.
+Goal: improve **H100 fwd+bwd latency** (lower `total_ms`) for representative PixelDiT
+HourglassTileDiT blocks at real sheet-mode shapes (B=104 tiles; token grids 24/12/6/3).
 
-This brief is injected into every attempt. Treat it as the source of truth for “what to do next”.
+This repo’s “PixelDiT” benchmark is the Modal microbench harness:
+- `bench_hourglass_base_modal.py`
+- Context doc: `docs/HOURGLASS_CONTEXT.md`
 
-## Highest ROI targets (in order)
+## Benchmark commands (use these; keep runs cheap)
 
-1. **Kill GPU sync + graph breaks in the hot path**
-   - Typical culprits: per-step `.item()` / scalar extraction, Python branches depending on GPU values.
-   - Rule: compute scalar metrics only on `log_every` steps, and keep bucket decisions on CPU.
+Pick **one primary benchmark** for your attempt, and optionally run 1–2 secondary checks.
 
-2. **Make shapes static for `torch.compile` (avoid “many graphs”)**
-   - Dynamic shapes + many variants can explode compile time and runtime variants.
-   - If dynamic behavior is required: **bucket it** (keep-ratio buckets, timestep buckets, etc.) and compile per-bucket.
+Primary (recommended):
+```bash
+modal run bench_hourglass_base_modal.py --case convmixer --stage k24 --objective train
+```
 
-3. **Optimize the optimizer step**
-   - 8-bit optimizers help memory more than speed in many regimes; don’t assume they’re fastest.
-   - Add an `optimizer_type` switch and benchmark:
-     - `bnb.optim.AdamW8bit` (baseline if memory-limited)
-     - `torch.optim.AdamW(fused=True)` (often fastest if you have headroom)
-     - optionally `torch.optim.AdamW(foreach=True)` (sometimes close)
+Secondary (optional):
+```bash
+modal run bench_hourglass_base_modal.py --case global_attn --stage k12 --objective train
+modal run bench_hourglass_base_modal.py --case token_mixer --stage k3 --objective train
+modal run bench_hourglass_base_modal.py --case text_adapter --ctx-batch 1 --objective train
+modal run bench_hourglass_base_modal.py --case perceiver_q --ctx-batch 1 --objective train
+```
 
-4. **Confirm memory-bound, then reduce memory traffic**
-   - If memory-bound: prioritize fewer reads/writes (fusion), bf16/fp16 activations, fewer materialized intermediates.
+If you need more stable numbers, increase iters/warmup (but keep it reasonable):
+```bash
+modal run bench_hourglass_base_modal.py --case convmixer --stage k24 --objective train --iters 80 --warmup 20
+```
 
-5. **Tile-mode specific bottleneck: pointwise projections / 1×1 convs**
-   - Many-small-tiles patterns often get dominated by launch overhead + pointwise kernels.
-   - Try reshape/stack tricks and layout fixes before writing new Triton kernels.
+## Score (required; higher is better)
 
-6. **Cut embedding I/O**
-   - If embeddings are fp32 mmap and loaded every step: fp16 (or quantized) storage can reduce bandwidth.
-   - Ensure dedup/broadcast paths are used (broadcast text ctx across tiles, avoid per-tile reload).
+The harness prints:
+`fwd: X ms  bwd: Y ms  total: Z ms`
 
-## What each attempt must report (scorecard)
+Compute:
+- `score = 1000.0 / total_ms`  (metric: `1/ms`)
 
-- Before/after: `it/s` (or `step_ms`) in steady state (after warmup).
-- Timer breakdown moved: `data`, `forward`, `backward`, `opt` (whatever the train loop logs).
-- Graph status: graph-break count + top break reasons (if available).
-- Correctness: no obvious loss/grad divergence vs baseline.
+If you do an explicit A/B in the same run (preferred for tiny deltas):
+- `score = baseline_total_ms / candidate_total_ms`  (metric: `speedup`)
 
-## Suggested concrete file targets (update for your repo)
+## Correctness gate (required)
 
-If your codebase has known hot-path syncs (example pattern):
-- `pixel_dit/train_fast.py`: per-step `.item()` / keep-ratio/bucket logic causing syncs and graph breaks.
-- Bucketed compile logic: ensure it’s actually used and bucket count stays small.
+No “wins” without correctness.
 
+Minimum bar for this target:
+- if you implement a custom kernel or rewrite math, compare outputs (and grads if training) vs the PyTorch reference at the same shape and dtype.
+
+Cache-policy-only changes (`cache_modifier`, `eviction_policy`) should preserve exact numerics; treat any diff as a bug.
+
+## Scope / rules
+
+- Default: keep changes inside your attempt folder under `<RUN_DIR>/attempts/...` (copy the bench into your attempt if needed).
+- If you must touch shared files (e.g. `bench_hourglass_base_modal.py`), you must:
+  - explain why in your note
+  - include them in `ralph record` via `--extra-file`
