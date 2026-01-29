@@ -52,3 +52,8 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_154821 agent3 try5 compile_text_adapter (af6756e)
 - For `text_adapter` (ctx_batch=1, seq=256, llm_dim=2304 -> ctx_dim=1024, bf16 train), `torch.compile(mode="reduce-overhead")` on the **manual RMSNorm + linear** path is a small but measurable win (~**1.04x** total speedup) on H100.
 - When benchmarking compiled training modules, forward-only timing can be misleading due to Inductor/CUDAGraphs behavior; use the fwd+bwd **total** as the primary metric.
+
+### 2026-01-29_155525 agent4 try7 compile_perceiver_q (3796928)
+- `torch.compile(mode="max-autotune")` is a measurable win for `perceiver_q` (manual RMSNorm + small-M linear) on H100: ~**1.09x** end-to-end speedup at `(ctx_batch=1, latents=64, ctx_dim=1024, inner=512, bf16 train)`.
+- For Inductor+CUDAGraphs, “forward-only” micro-timings without calling backward can trigger warnings and misleading fwd/bwd splits; prefer measuring the **total fwd+bwd** loop for train objectives.
+- For bf16 compile A/B, output + `x.grad` + per-parameter **relative-L2** checks are stable and catch real regressions.
