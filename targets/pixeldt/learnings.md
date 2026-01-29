@@ -119,3 +119,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_174305 agent3 try13 addcmul_foldln_convmixer (fedae51)
 - For compiled Fold-LN-affine ConvMixer at `k24` (bf16 train), rewriting the post-LN `mul+add` to `torch.addcmul` was a small regression (~**-0.35%** total; `0.9965x`).
 - Under Inductor `mode="max-autotune"`, the naive `x_norm * scale + shift` already seems to lower well; `addcmul` is not guaranteed to produce a faster fused pointwise kernel.
+
+### 2026-01-29_175603 agent3 try14 triton_block_ptr_convmixer (1206c03)
+- On Modal H100 with torch `2.10.0+cu128`, `torch._inductor.config.triton.use_block_ptr` exists and defaults to `False`, but flipping it to `True` is ~**0%** end-to-end change for compiled ConvMixerFoldLn at k24 train shape.
+- For sub-0.1% deltas, expect noise to dominate; either increase `iters` or repeat runs (still A/B in the same Modal job).
