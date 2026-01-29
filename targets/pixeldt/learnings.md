@@ -139,3 +139,8 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_182747 agent3 try16 compile_sdpa_global_attn_autotune_mode (eac4275)
 - For Hourglass `global_attn` (SDPA) at `k12` train shape on H100, `torch.compile(mode="max-autotune")` is a **~1.03x** end-to-end win vs `mode="reduce-overhead"`, driven mostly by **backward**.
 - `max-autotune` can spend noticeable time autotuning GEMMs; exclude compile/tune time from steady-state timing and keep A/B in one run.
+
+### 2026-01-29_183404 agent4 try17 inductor_gemm_backends_sdpa_global_attn (ea650fe)
+- For `global_attn` (SDPA) at `k12` train shape on H100, forcing `max_autotune_gemm_backends='ATEN'` is a small but real win (~**+1%** total).
+- GEMM-backend forcing can still matter even when the default backend set already includes `ATEN`; the autotuner can pick a slightly-worse non-ATEN candidate for hot matmuls.
+- Always print the default knob value inside the Modal run to confirm the A/B is not a silent no-op.
