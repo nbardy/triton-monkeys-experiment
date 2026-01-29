@@ -19,3 +19,8 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_150755 agent4 try2 compile_convmixer (0999cea)
 - For ConvMixer at (B=104, N=576, dim=1024, bf16 train) on H100, `torch.compile` can be a big win (~**1.35x** total), improving both forward and backward.
 - Even “semantics-preserving” compiler changes should run an A/B output+grad check with tolerances; diffs are small but non-zero.
+
+### 2026-01-29_151041 agent3 try2 compile_convmixer (8816dca)
+- `torch.compile(mode="reduce-overhead")` can be a large win for Hourglass ConvMixerBlock on H100 (here **~1.35x** fwd+bwd speedup at k24 training shapes).
+- For bf16 training paths, compiled-vs-eager comparisons can show noticeable per-element drift (especially parameter grads); use tolerances + finiteness checks rather than expecting bitwise equality.
+- Prefer A/B in one Modal run for small-to-medium deltas to reduce noise.
