@@ -61,3 +61,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_160515 agent3 try6 compile_rmsnorm_perceiver_q (6581192)
 - `torch.compile(mode="max-autotune")` can be **slower** on already-fused `RMSNorm + Linear` micro-paths (here perceiver_q), even when it autotunes small GEMMs.
 - For compiled **training** microbenches, forward-only timing can be misleading due to CUDAGraph bookkeeping (“pending, uninvoked backwards”); time **fwd+bwd total** directly.
+
+### 2026-01-29_161053 agent4 try8 fold_ln_affine_convmixer (8853f39)
+- Folding LayerNorm affine into AdaLN (LN-no-affine + combined scale/shift) is a **~2.3%** end-to-end win for compiled ConvMixer at sheet-mode `k24` train shapes on H100.
+- This rewrite keeps parameters + grads intact and can reduce per-element normalization epilogue work (affine gets “moved” to the smaller `B×D` path).
