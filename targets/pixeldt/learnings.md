@@ -160,3 +160,8 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_190343 agent3 try18 inductor_aggressive_fusion_convmixer (c57ff17)
 - For compiled Fold-LN ConvMixer at the sheet-mode `k24` train shape on H100, `torch._inductor.config.aggressive_fusion=True` was a small regression here (~**-0.9%** total; **0.9907x**).
 - Even when a fusion knob exists and applies cleanly, it can still degrade end-to-end latency; keep A/B in the same Modal run to resolve ~1% deltas.
+
+### 2026-01-29_191816 agent4 try20 manual_layernorm_foldln_convmixer (646f852)
+- Decomposing LayerNorm (`var_mean` + `rsqrt`) and casting back to bf16 is only a tiny win (~`+0.4%`) for compiled ConvMixerFoldLn at `k24` train; any hoped-for extra fusion doesn’t translate into a big end-to-end gain here.
+- For manual norm decompositions, ensure the output is cast back to bf16; otherwise dtype promotion can silently change both numerics and performance.
+- Inductor autotuning noise/overhead is non-trivial; keeping baseline/candidate in the same Modal run remains important for sub-1% deltas.
