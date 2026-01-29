@@ -10,3 +10,8 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_145603 agent3 try1 sdpa_global_attn (bd2f2be)
 - `global_attn` benefits from SDPA even at `k12`: forward got faster, but backward can move independently (here slightly slower) so measure total.
 - For bf16 attention, Flash/SDPA vs explicit softmax+matmul can produce noticeable per-element grad diffs; use a tolerance that catches gross bugs but allows expected numeric drift.
+
+### 2026-01-29_145841 agent4 try1 sdpa_global_attn (c03cbee)
+- On H100 at (B=104, N=144, dim=1024, heads=16, bf16 train), SDPA attention is ~**1.09x** faster end-to-end vs explicit matmul+softmax.
+- The win here comes from faster **forward** (SDPA fwd down ~32%), while **backward** was slightly slower; measure total, not just fwd.
+- For bf16 A/B correctness on large params, elementwise grad checks are noisy; relative L2 checks are stable and still catch real drift.
