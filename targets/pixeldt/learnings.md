@@ -77,3 +77,6 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_163111 agent3 try8 fold_ln_affine_token_mixer (41afbf2)
 - Folding LN affine into AdaLN (compute LN without affine + fold `LN.{weight,bias}` into the per-batch `gamma/beta`) gives a small but measurable win for compiled `token_mixer` at `k3` by cutting one `B×N×D` affine.
 - For bf16 compiled A/B checks, pairing output + `x.grad` `assert_close` with per-parameter **relative-L2** grad checks is stable and catches real regressions.
+
+### 2026-01-29_164435 agent4 try10 gelu_tanh_convmixer (4605441)
+- Switching `nn.GELU()` to `nn.GELU(approximate="tanh")` in compiled ConvMixer’s MLP is at most a **tiny** win at k24 train shapes (here ~**+0.36%** total speedup); likely not a dominant hotspot vs GEMMs/conv.
