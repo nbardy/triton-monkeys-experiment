@@ -168,3 +168,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 
 ### 2026-01-29_192403 agent3 try19 inductor_epilogue_fusion_convmixer (d47884a)
 - On Modal H100 with `torch 2.10.0+cu128`, `torch._inductor.config.epilogue_fusion` defaults to `True`; “enabling” it is a no-op and should be detected/printed before A/B timing.
+
+### 2026-01-29_193007 agent4 try21 triton_cudagraph_trees_convmixer (bd4e1eb)
+- On torch `2.10.0+cu128` (Modal H100), `torch._inductor.config.triton.cudagraph_trees` is **already True by default** for this ConvMixer compile path.
+- For ConvMixerFoldLnAffine k24 train, turning `triton.cudagraph_trees` **off** is a small regression (~**0.5%**), so keep it enabled (even though it’s low-leverage here).
