@@ -24,3 +24,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 - `torch.compile(mode="reduce-overhead")` can be a large win for Hourglass ConvMixerBlock on H100 (here **~1.35x** fwd+bwd speedup at k24 training shapes).
 - For bf16 training paths, compiled-vs-eager comparisons can show noticeable per-element drift (especially parameter grads); use tolerances + finiteness checks rather than expecting bitwise equality.
 - Prefer A/B in one Modal run for small-to-medium deltas to reduce noise.
+
+### 2026-01-29_151608 agent4 try3 compile_token_mixer (f643fa9)
+- `torch.compile` helps `token_mixer` at `k3` (B=104, N=9, dim=1024, bf16 train) on H100 by ~**1.09x** end-to-end.
+- For bf16 compile A/B, a combined output+`x.grad` close-check plus per-parameter relative-L2 grad check is stable and catches real regressions.
