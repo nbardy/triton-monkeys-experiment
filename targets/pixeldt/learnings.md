@@ -35,3 +35,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_152525 agent4 try4 rmsnorm_text_adapter (196002f)
 - For bf16 normalization paths, per-element `assert_close` can fail even when drift is small; relative-L2 + finiteness checks are a stable correctness gate.
 - `text_adapter`’s manual RMSNorm is a big hotspot at ctx_batch=1; using PyTorch fused RMSNorm can cut fwd+bwd latency by ~**1.8x** on H100 at the sheet-mode shapes.
+
+### 2026-01-29_153203 agent3 try4 compile_convmixer_cudagraphs (9920049)
+- On torch **2.10**, `torch.compile` raises if you pass both `mode=` and `options=`; use `torch._inductor.config.patch({"triton.cudagraphs": ...})` when you need to toggle a single Inductor flag under a fixed `mode`.
+- For Hourglass ConvMixer (k24 train shape), enabling `triton.cudagraphs` on top of `mode="max-autotune"` is a **~0%** change (here **1.0007x**); likely already enabled by the mode or not a limiting factor for this workload.
