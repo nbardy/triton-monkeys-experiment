@@ -106,3 +106,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_171759 agent3 try11 fold_ln_affine_global_attn (abc26b6)
 - Folding LN affine into AdaLN is **not** universally a win: for compiled SDPA `global_attn` at `k12`, it was **~3% slower** (0.969x).
 - For attention blocks, the fused LN+affine kernel (or Inductor’s lowering) can beat “move affine to B×D then reapply” rewrites; treat fold tricks as workload-specific.
+
+### 2026-01-29_173035 agent3 try12 inductor_gemm_backends_nocpp (702d997)
+- For compiled ConvMixer k24 train, removing `CPP` from Inductor `max_autotune_gemm_backends` can slightly hurt (~**-0.5%**) end-to-end; CPP candidates like `decompose_k_mm_*` may be winning for some backward GEMMs.
+- When tweaking backend lists, inspect the autotune winners (not just the final latency): “CPP-looking” choices can matter even if the big forward GEMMs pick ATen/cuBLAS.
