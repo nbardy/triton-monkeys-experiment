@@ -98,3 +98,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 - On torch `2.10.0+cu128` (Modal H100), `torch._inductor.config.max_autotune_conv_backends` defaults to `'ATEN,TRITON'` for ConvMixer; forcing `'ATEN'` was a **tiny** win (~`1.0027x`) at `k24` train shapes.
 - Conv backend forcing seems lower-leverage than GEMM backend forcing for this block; depthwise conv may not dominate the total, or the default already tends to pick ATen for the relevant conv kernels.
 - For sub-1% deltas, keep A/B in a single Modal run and print the default knob value to avoid “no-op” benchmarks.
+
+### 2026-01-29_171619 agent4 try13 compile_dynamic_false_convmixer (30dc7bb)
+- On Modal H100 with `torch 2.10.0+cu128`, `torch.compile(dynamic=False)` is a ~**0%** change for compiled ConvMixer at k24 train shapes (here **0.9987x**, slightly slower).
+- For compute-heavy blocks, dynamic-shape guard overhead appears negligible vs GEMM/conv cost; shape-specialization alone may not move end-to-end latency.
