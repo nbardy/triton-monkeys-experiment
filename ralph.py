@@ -277,8 +277,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         ]
         if w.reasoning_effort:
             cmd += ["--reasoning-effort", w.reasoning_effort]
-        if args.codex_unsafe:
-            cmd += ["--codex-unsafe"]
+        if args.codex_safe:
+            cmd += ["--codex-safe"]
 
         procs.append(subprocess.Popen(cmd, cwd=str(REPO_ROOT)))
         time.sleep(0.2)
@@ -349,7 +349,7 @@ def cmd_worker(args: argparse.Namespace) -> int:
             cwd=REPO_ROOT,
             stdout_path=stream_path,
             stderr_path=stderr_path,
-            codex_unsafe=args.codex_unsafe,
+            codex_unsafe=not args.codex_safe,
             env=env,
         )
 
@@ -557,8 +557,12 @@ def main(argv: list[str]) -> int:
     run = sub.add_parser("run", help="Run N workers for a target")
     run.add_argument("--run-dir", "--target", required=True)
     run.add_argument("--workers", nargs="+", required=True)
-    run.add_argument("--iters", "--iterations", type=int, default=20)
-    run.add_argument("--codex-unsafe", action="store_true")
+    run.add_argument("--iters", "--iterations", type=int, default=30)
+    run.add_argument(
+        "--codex-safe",
+        action="store_true",
+        help="Run Codex in sandboxed mode (default: unsafe, bypass sandbox/approvals).",
+    )
     run.set_defaults(fn=cmd_run)
 
     worker = sub.add_parser("worker", help="(internal) run one worker loop")
@@ -568,7 +572,7 @@ def main(argv: list[str]) -> int:
     worker.add_argument("--backend", choices=["claude", "codex"], required=True)
     worker.add_argument("--model", required=True)
     worker.add_argument("--reasoning-effort", default=None)
-    worker.add_argument("--codex-unsafe", action="store_true")
+    worker.add_argument("--codex-safe", action="store_true")
     worker.set_defaults(fn=cmd_worker)
 
     rec = sub.add_parser("record", help="Append logs + update learnings + git commit")

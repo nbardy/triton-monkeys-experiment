@@ -79,7 +79,9 @@ $EDITOR targets/my_target/BRIEF.md
 
 ```bash
 # Example: 2 Claude Opus workers + 1 Codex GPT-5.2 worker (medium reasoning)
-./ralph.sh --target targets/my_target --workers claude:opus:2 codex:gpt-5.2:medium:1 --iters 25
+# Default iterations: 30 (override with --iters N)
+# Codex runs unsandboxed by default; add --codex-safe if you want sandboxed execution.
+./ralph.sh --target targets/my_target --workers claude:opus:2 codex:gpt-5.2:medium:1
 
 # (Optional) monitor with the TUI (auto-installs deps via uv)
 ./ralph_tui.sh targets/my_target
