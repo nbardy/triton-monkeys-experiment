@@ -135,3 +135,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_182132 agent4 try16 triton_fast_math_convmixer (1d35644)
 - On Modal’s `torch 2.10.0+cu128` image, `torch._inductor.config.triton.fast_math` was **not exposed**, so this knob can’t be A/B’d via `torch._inductor.config.patch` here.
 - If the candidate ends up being a **no-op**, compiling the “same” model twice can still show ~1% swings; treat the result as **invalid for performance attribution** unless the knob is confirmed applied.
+
+### 2026-01-29_182747 agent3 try16 compile_sdpa_global_attn_autotune_mode (eac4275)
+- For Hourglass `global_attn` (SDPA) at `k12` train shape on H100, `torch.compile(mode="max-autotune")` is a **~1.03x** end-to-end win vs `mode="reduce-overhead"`, driven mostly by **backward**.
+- `max-autotune` can spend noticeable time autotuning GEMMs; exclude compile/tune time from steady-state timing and keep A/B in one run.
