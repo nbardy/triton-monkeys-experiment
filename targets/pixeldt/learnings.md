@@ -110,3 +110,8 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_173035 agent3 try12 inductor_gemm_backends_nocpp (702d997)
 - For compiled ConvMixer k24 train, removing `CPP` from Inductor `max_autotune_gemm_backends` can slightly hurt (~**-0.5%**) end-to-end; CPP candidates like `decompose_k_mm_*` may be winning for some backward GEMMs.
 - When tweaking backend lists, inspect the autotune winners (not just the final latency): “CPP-looking” choices can matter even if the big forward GEMMs pick ATen/cuBLAS.
+
+### 2026-01-29_173946 agent4 try14 compile_token_mixer_autotune (ab5e794)
+- For `token_mixer` at k3 train shape (B=104, N=9, D=1024, bf16), `torch.compile(mode="max-autotune")` is a **large** win vs `mode="reduce-overhead"` (~**1.16x** total fwd+bwd).
+- Both forward and backward improved; for this block the backward delta can be a big part of the win, so always measure **total**.
+- Even “mode-only” compiler tweaks should still run output + grad A/B gates; drift stayed small and checks were stable here.
