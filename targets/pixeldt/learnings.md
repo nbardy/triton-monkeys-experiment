@@ -57,3 +57,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 - `torch.compile(mode="max-autotune")` is a measurable win for `perceiver_q` (manual RMSNorm + small-M linear) on H100: ~**1.09x** end-to-end speedup at `(ctx_batch=1, latents=64, ctx_dim=1024, inner=512, bf16 train)`.
 - For Inductor+CUDAGraphs, “forward-only” micro-timings without calling backward can trigger warnings and misleading fwd/bwd splits; prefer measuring the **total fwd+bwd** loop for train objectives.
 - For bf16 compile A/B, output + `x.grad` + per-parameter **relative-L2** checks are stable and catch real regressions.
+
+### 2026-01-29_160515 agent3 try6 compile_rmsnorm_perceiver_q (6581192)
+- `torch.compile(mode="max-autotune")` can be **slower** on already-fused `RMSNorm + Linear` micro-paths (here perceiver_q), even when it autotunes small GEMMs.
+- For compiled **training** microbenches, forward-only timing can be misleading due to CUDAGraph bookkeeping (“pending, uninvoked backwards”); time **fwd+bwd total** directly.
