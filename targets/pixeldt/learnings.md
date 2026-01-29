@@ -89,3 +89,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 - On H100 with `torch 2.10.0+cu128`, Inductor’s default `max_autotune_gemm_backends` is `'ATEN,TRITON,CPP'`; forcing `'ATEN'` only was a small but measurable win (~`+0.7%`) for compiled ConvMixer k24 train.
 - Even when ATen/cuBLAS is already in the backend set, the autotuner can still pick slightly suboptimal Triton/CPP kernels; forcing the backend can move the needle (but the delta here is small).
 - Backend/autotune knob changes should still run output + grad A/B gates; numerics stayed stable in this run.
+
+### 2026-01-29_170033 agent3 try10 addcmul_convmixer (b1be0ca)
+- For eager ConvMixer at sheet-mode `k24` train shapes, rewriting `mul+add` elementwise chains to `torch.addcmul` can yield a small but real **~1–2%** end-to-end win by cutting large-tensor pointwise kernels.
+- Even when forward gets faster, backward can move the other way; measure **total fwd+bwd**, not just fwd.
