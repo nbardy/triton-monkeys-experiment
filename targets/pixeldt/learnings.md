@@ -28,3 +28,6 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_151608 agent4 try3 compile_token_mixer (f643fa9)
 - `torch.compile` helps `token_mixer` at `k3` (B=104, N=9, dim=1024, bf16 train) on H100 by ~**1.09x** end-to-end.
 - For bf16 compile A/B, a combined output+`x.grad` close-check plus per-parameter relative-L2 grad check is stable and catches real regressions.
+
+### 2026-01-29_151942 agent3 try3 compile_convmixer_autotune (d9df657)
+- For ConvMixer at k24 train shape, `torch.compile(mode="max-autotune")` is a small but measurable win over `mode="reduce-overhead"` (~**+1.4%** total speedup) and spends extra time autotuning large GEMMs.
