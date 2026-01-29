@@ -131,3 +131,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_181616 agent3 try15 triton_fast_math_convmixer (e70309a)
 - On Modal’s `torch 2.10.0+cu128`, `torch._inductor.config.triton.fast_math` is not present, so this knob can’t be A/B’d via `torch._inductor.config.patch`.
 - For compiler knob experiments, always print “key exists + default value”; otherwise you can accidentally benchmark identical graphs and misread noise as a win.
+
+### 2026-01-29_182132 agent4 try16 triton_fast_math_convmixer (1d35644)
+- On Modal’s `torch 2.10.0+cu128` image, `torch._inductor.config.triton.fast_math` was **not exposed**, so this knob can’t be A/B’d via `torch._inductor.config.patch` here.
+- If the candidate ends up being a **no-op**, compiling the “same” model twice can still show ~1% swings; treat the result as **invalid for performance attribution** unless the knob is confirmed applied.
