@@ -93,3 +93,8 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_170033 agent3 try10 addcmul_convmixer (b1be0ca)
 - For eager ConvMixer at sheet-mode `k24` train shapes, rewriting `mul+add` elementwise chains to `torch.addcmul` can yield a small but real **~1–2%** end-to-end win by cutting large-tensor pointwise kernels.
 - Even when forward gets faster, backward can move the other way; measure **total fwd+bwd**, not just fwd.
+
+### 2026-01-29_170335 agent4 try12 inductor_conv_backends_convmixer (830cacd)
+- On torch `2.10.0+cu128` (Modal H100), `torch._inductor.config.max_autotune_conv_backends` defaults to `'ATEN,TRITON'` for ConvMixer; forcing `'ATEN'` was a **tiny** win (~`1.0027x`) at `k24` train shapes.
+- Conv backend forcing seems lower-leverage than GEMM backend forcing for this block; depthwise conv may not dominate the total, or the default already tends to pick ATen for the relevant conv kernels.
+- For sub-1% deltas, keep A/B in a single Modal run and print the default knob value to avoid “no-op” benchmarks.
