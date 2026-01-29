@@ -144,3 +144,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 - For `global_attn` (SDPA) at `k12` train shape on H100, forcing `max_autotune_gemm_backends='ATEN'` is a small but real win (~**+1%** total).
 - GEMM-backend forcing can still matter even when the default backend set already includes `ATEN`; the autotuner can pick a slightly-worse non-ATEN candidate for hot matmuls.
 - Always print the default knob value inside the Modal run to confirm the A/B is not a silent no-op.
+
+### 2026-01-29_184601 agent4 try18 triton_autotune_pointwise_convmixer (a1d35f9)
+- On Modal H100 with `torch 2.10.0+cu128`, `torch._inductor.config.triton.autotune_pointwise` defaults to **True**, so forcing it to `True` is a no-op for A/B work.
+- Always print the knob’s default value inside the Modal job; compiling “identical” graphs twice can still show ~0.1–1% swings from autotune noise.
