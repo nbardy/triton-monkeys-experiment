@@ -156,3 +156,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_185929 agent4 try19 inductor_aggressive_fusion_convmixer (84fa28b)
 - On H100 (torch `2.10.0+cu128`) for compiled Hourglass ConvMixerFoldLnAffine at `k24` train shape, `torch._inductor.config.aggressive_fusion=True` is a **~0%** change (here **0.9982x**, slightly slower).
 - `aggressive_fusion` can increase compile/autotune work (saw extra heavy autotunes, e.g. `decompose_k_mm_*`), so it’s not a free win even when steady-state is unchanged.
+
+### 2026-01-29_190343 agent3 try18 inductor_aggressive_fusion_convmixer (c57ff17)
+- For compiled Fold-LN ConvMixer at the sheet-mode `k24` train shape on H100, `torch._inductor.config.aggressive_fusion=True` was a small regression here (~**-0.9%** total; **0.9907x**).
+- Even when a fusion knob exists and applies cleanly, it can still degrade end-to-end latency; keep A/B in the same Modal run to resolve ~1% deltas.
