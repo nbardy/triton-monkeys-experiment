@@ -115,3 +115,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 - For `token_mixer` at k3 train shape (B=104, N=9, D=1024, bf16), `torch.compile(mode="max-autotune")` is a **large** win vs `mode="reduce-overhead"` (~**1.16x** total fwd+bwd).
 - Both forward and backward improved; for this block the backward delta can be a big part of the win, so always measure **total**.
 - Even “mode-only” compiler tweaks should still run output + grad A/B gates; drift stayed small and checks were stable here.
+
+### 2026-01-29_174305 agent3 try13 addcmul_foldln_convmixer (fedae51)
+- For compiled Fold-LN-affine ConvMixer at `k24` (bf16 train), rewriting the post-LN `mul+add` to `torch.addcmul` was a small regression (~**-0.35%** total; `0.9965x`).
+- Under Inductor `mode="max-autotune"`, the naive `x_norm * scale + shift` already seems to lower well; `addcmul` is not guaranteed to produce a faster fused pointwise kernel.
