@@ -558,11 +558,11 @@ class RalphTUI(App):
         super().__init__()
         self.repo_root = repo_root
         self.run_dir = run_dir
-        state_dir = self.run_dir / "state"
-        sessions_dir = self.run_dir / "_sessions"
+        self.state_dir = self.run_dir / "state"
+        self.sessions_dir = self.run_dir / "_sessions"
 
         # Detect N agents from files (look for agent_*_live.jsonl)
-        self.num_agents = self._detect_num_agents(state_dir, sessions_dir)
+        self.num_agents = self._detect_num_agents(self.state_dir, self.sessions_dir)
         self.view_start = 1  # Currently viewing agents [view_start, view_start+1]
 
         # Create state for all agents
@@ -571,8 +571,8 @@ class RalphTUI(App):
         self.stdout_followers: dict[int, FileFollower] = {}
         for aid in range(1, self.num_agents + 1):
             self.agent_state[aid] = AgentState(aid)
-            self.followers[aid] = FileFollower(state_dir / f"agent_{aid}_live.jsonl")
-            self.stdout_followers[aid] = FileFollower(sessions_dir / f"agent_{aid}_stdout.log")
+            self.followers[aid] = FileFollower(self.state_dir / f"agent_{aid}_live.jsonl")
+            self.stdout_followers[aid] = FileFollower(self.sessions_dir / f"agent_{aid}_stdout.log")
 
         self.global_panel = GlobalPanel(self.repo_root, self.run_dir)
         self.scatter_widget = ScatterPlotWidget()
@@ -755,6 +755,15 @@ class RalphTUI(App):
         self.scatter_widget.update_data(self.global_panel.kernel_scatter)
 
     def _poll_agents(self) -> None:
+        # Hot-plug newly started agents (if the TUI started before the swarm).
+        new_n = self._detect_num_agents(self.state_dir, self.sessions_dir)
+        if new_n > self.num_agents:
+            for aid in range(self.num_agents + 1, new_n + 1):
+                self.agent_state[aid] = AgentState(aid)
+                self.followers[aid] = FileFollower(self.state_dir / f"agent_{aid}_live.jsonl")
+                self.stdout_followers[aid] = FileFollower(self.sessions_dir / f"agent_{aid}_stdout.log")
+            self.num_agents = new_n
+
         # Poll ALL agents (not just visible ones) to keep state current
         for aid in range(1, self.num_agents + 1):
             if aid not in self.followers:
