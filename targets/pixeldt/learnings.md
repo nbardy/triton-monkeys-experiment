@@ -48,3 +48,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 - `torch.compile` can be a **large** win even on already-fused SDPA/FlashAttention paths; here it mostly improved **backward** for `global_attn`.
 - For bf16 A/B correctness, pairing `assert_close` on outputs + `x.grad` with per-parameter **relative-L2** grad checks is stable and catches real regressions.
 - On H100 at `global_attn` (B=104, N=144, dim=1024, heads=16, bf16 train), **SDPA + compile** is ~**1.33x** faster end-to-end than eager SDPA.
+
+### 2026-01-29_154821 agent3 try5 compile_text_adapter (af6756e)
+- For `text_adapter` (ctx_batch=1, seq=256, llm_dim=2304 -> ctx_dim=1024, bf16 train), `torch.compile(mode="reduce-overhead")` on the **manual RMSNorm + linear** path is a small but measurable win (~**1.04x** total speedup) on H100.
+- When benchmarking compiled training modules, forward-only timing can be misleading due to Inductor/CUDAGraphs behavior; use the fwd+bwd **total** as the primary metric.
