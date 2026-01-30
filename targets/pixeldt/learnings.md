@@ -192,3 +192,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_100609 agent4 try25 inductor_epilogue_fusion_off_base_convmixer (f3def81)
 - Disabling Inductor `epilogue_fusion` does **not** generalize as a win: for **base** ConvMixerBlock at `k24` train it was ~0% and slightly slower (`0.999x`).
 - For compiler-knob experiments, printing the knob default + running A/B in the same Modal job remains essential; here it confirmed `epilogue_fusion` was real and defaulted `True`.
+
+### 2026-01-30_101814 agent3 try25 inductor_layout_opt_off_convmixer (879697d)
+- On Modal’s `torch 2.10.0+cu128`, `torch._inductor.config.layout_opt` is not exposed; attempting to patch it raises an error.
+- If the knob can’t be applied, A/B timing deltas must be treated as noise (invalid performance attribution).
