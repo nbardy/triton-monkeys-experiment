@@ -176,3 +176,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_094129 agent4 try23 inductor_gemm_backends_token_mixer (d2c439a)
 - For TokenMixerFoldLnAffine at **k3 train**, forcing `max_autotune_gemm_backends="ATEN"` is a **~3.8% regression**; keep the default backend set.
 - This block includes multiple **small GEMMs** (e.g., AdaLN projections, token-mix 9×9 path) where non-ATEN choices can be competitive; removing them can hurt even when big GEMMs still favor cuBLAS.
+
+### 2026-01-30_094629 agent3 try23 inductor_epilogue_fusion_off_convmixer (7daadc8)
+- Inductor `epilogue_fusion=True` (default) can be a small regression for ConvMixerFoldLn `k24` train on H100; disabling it was **~+1.6%** end-to-end.
+- For ~1% deltas, keep baseline/candidate in the same Modal job and print the knob’s default value to avoid “silent no-op” conclusions.
