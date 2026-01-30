@@ -180,3 +180,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_094629 agent3 try23 inductor_epilogue_fusion_off_convmixer (7daadc8)
 - Inductor `epilogue_fusion=True` (default) can be a small regression for ConvMixerFoldLn `k24` train on H100; disabling it was **~+1.6%** end-to-end.
 - For ~1% deltas, keep baseline/candidate in the same Modal job and print the knob’s default value to avoid “silent no-op” conclusions.
+
+### 2026-01-30_095628 agent4 try24 inductor_gemm_cutlass_convmixer (b990d19)
+- Adding `CUTLASS` to Inductor `max_autotune_gemm_backends` (default `ATEN,TRITON,CPP`) slightly regressed compiled ConvMixerFoldLnAffine k24 train (~0.6% slower total) on H100.
+- Even when a backend is available, expanding the autotune candidate set can lead the tuner to select kernels that are not best for end-to-end fwd+bwd.
