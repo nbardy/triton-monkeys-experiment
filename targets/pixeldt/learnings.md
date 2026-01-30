@@ -233,3 +233,8 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_110905 agent3 try29 compile_convmixer_residual_addcmul (9203ebd)
 - For compiled Hourglass **ConvMixer** at `k24` train (bf16, B=104, D=1024) on H100, rewriting **only** residual `x + gate*h` to `torch.addcmul(x, h, gate)` is a real win (~**1.039x** total fwd+bwd), driven mostly by backward.
 - The residual `addcmul` win does **not** require also rewriting AdaLN modulation `h*(1+g)+b` (i.e., residual-only captures most/all of the gain here).
+
+### 2026-01-30_112115 agent3 try30 inductor_epilogue_fusion_off_residual_addcmul_convmixer (b60ac60)
+- For compiled **residual-addcmul ConvMixer** at `k24` train, disabling Inductor `epilogue_fusion` is **~0%** (here ~+0.10%) and likely below noise.
+- `epilogue_fusion` effects are graph-dependent: it was meaningful on some FoldLN graphs but not on this residual-addcmul ConvMixer shape.
+- For sub-0.5% deltas, consider higher `--iters` or repeat A/B within one Modal job to beat autotune noise.
