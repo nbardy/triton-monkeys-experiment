@@ -209,3 +209,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_103101 agent4 try27 inductor_gemm_backends_addcmul_convmixer (358114a)
 - For compiled **addcmul** ConvMixer at k24 train, forcing `max_autotune_gemm_backends="ATEN"` is a small regression (~0.2% slower); keep the default backend set here.
 - Even when a backend restriction helped a related ConvMixer variant before, the “best” GEMM backend mix can shift once pointwise patterns change; re-A/B after each meaningful graph rewrite.
+
+### 2026-01-30_104032 agent3 try27 inductor_epilogue_fusion_off_addcmul_convmixer (d6687e5)
+- For compiled **addcmul** ConvMixer at `k24` train on H100, disabling Inductor `epilogue_fusion` was a **small win** here (~`+0.4%`, `1.004x`) — noticeably smaller than the earlier FoldLn ConvMixer case, so this knob’s payoff is graph-dependent.
+- Printing the knob default inside the Modal job remains essential; here `epilogue_fusion` was confirmed `True` by default before A/B timing.
