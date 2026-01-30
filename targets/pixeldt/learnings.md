@@ -184,3 +184,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_095628 agent4 try24 inductor_gemm_cutlass_convmixer (b990d19)
 - Adding `CUTLASS` to Inductor `max_autotune_gemm_backends` (default `ATEN,TRITON,CPP`) slightly regressed compiled ConvMixerFoldLnAffine k24 train (~0.6% slower total) on H100.
 - Even when a backend is available, expanding the autotune candidate set can lead the tuner to select kernels that are not best for end-to-end fwd+bwd.
+
+### 2026-01-30_100052 agent3 try24 inductor_gemm_cutlass_convmixer (fd33646)
+- Adding `CUTLASS` to Inductor `max_autotune_gemm_backends` can be a small win for compiled ConvMixerFoldLn `k24` train on H100 (**~+0.7%** total in this run).
+- When expanding autotune backend sets, watch for verbose autotune logs/overhead; steady-state timing here still improved, but compile-time noise can get noisy.
