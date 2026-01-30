@@ -213,3 +213,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_104032 agent3 try27 inductor_epilogue_fusion_off_addcmul_convmixer (d6687e5)
 - For compiled **addcmul** ConvMixer at `k24` train on H100, disabling Inductor `epilogue_fusion` was a **small win** here (~`+0.4%`, `1.004x`) — noticeably smaller than the earlier FoldLn ConvMixer case, so this knob’s payoff is graph-dependent.
 - Printing the knob default inside the Modal job remains essential; here `epilogue_fusion` was confirmed `True` by default before A/B timing.
+
+### 2026-01-30_104032 agent4 try28 inductor_epilogue_fusion_off_addcmul_convmixer (345323c)
+- For compiled **ConvMixerBlockAddcmul** at `k24` train on Modal H100 (`torch 2.10.0+cu128`), disabling Inductor `epilogue_fusion` is **~0%** impact (here a tiny **~+0.2%** speedup).
+- `torch._inductor.config.epilogue_fusion` is **present and defaults True** in this environment; patching it did not change numerics beyond normal bf16 drift.
