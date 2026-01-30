@@ -201,3 +201,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 - For compiled ConvMixer at k24 train shapes, rewriting LN-affine + residual `mul+add` to `torch.addcmul` can be a real win (~**+3%** total fwd+bwd here), driven mostly by backward.
 - Even under `torch.compile(mode="max-autotune")`, seemingly “minor” pointwise op selection can move end-to-end latency.
 - Keep A/B in one Modal run and gate with output + grad checks; bf16 drift tolerances used here stayed comfortably within bounds.
+
+### 2026-01-30_103055 agent3 try26 inductor_gemm_backends_aten_addcmul_convmixer (e2d7bb5)
+- For compiled `ConvMixerBlockAddcmul` at `k24` train on H100 (`torch 2.10.0+cu128`), forcing `max_autotune_gemm_backends="ATEN"` is **~0%** change (here **1.0012x**).
+- The default backend set already includes `ATEN` and appears to pick it for the big MLP GEMMs; forcing `ATEN` doesn’t buy much unless the tuner is selecting non-ATEN winners for hot matmuls.
