@@ -205,3 +205,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_103055 agent3 try26 inductor_gemm_backends_aten_addcmul_convmixer (e2d7bb5)
 - For compiled `ConvMixerBlockAddcmul` at `k24` train on H100 (`torch 2.10.0+cu128`), forcing `max_autotune_gemm_backends="ATEN"` is **~0%** change (here **1.0012x**).
 - The default backend set already includes `ATEN` and appears to pick it for the big MLP GEMMs; forcing `ATEN` doesn’t buy much unless the tuner is selecting non-ATEN winners for hot matmuls.
+
+### 2026-01-30_103101 agent4 try27 inductor_gemm_backends_addcmul_convmixer (358114a)
+- For compiled **addcmul** ConvMixer at k24 train, forcing `max_autotune_gemm_backends="ATEN"` is a small regression (~0.2% slower); keep the default backend set here.
+- Even when a backend restriction helped a related ConvMixer variant before, the “best” GEMM backend mix can shift once pointwise patterns change; re-A/B after each meaningful graph rewrite.
