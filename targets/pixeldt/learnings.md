@@ -217,3 +217,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_104032 agent4 try28 inductor_epilogue_fusion_off_addcmul_convmixer (345323c)
 - For compiled **ConvMixerBlockAddcmul** at `k24` train on Modal H100 (`torch 2.10.0+cu128`), disabling Inductor `epilogue_fusion` is **~0%** impact (here a tiny **~+0.2%** speedup).
 - `torch._inductor.config.epilogue_fusion` is **present and defaults True** in this environment; patching it did not change numerics beyond normal bf16 drift.
+
+### 2026-01-30_105257 agent4 try29 addcmul_residual_foldln_convmixer (b108dba)
+- For ConvMixerFoldLn, rewriting only the **residual** `x + gate*h` to `torch.addcmul` can be a real **~3%** end-to-end (fwd+bwd) win on H100.
+- `torch.addcmul` benefits can show up primarily in **backward** even when forward is flat; keep reporting total.
