@@ -188,3 +188,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_100052 agent3 try24 inductor_gemm_cutlass_convmixer (fd33646)
 - Adding `CUTLASS` to Inductor `max_autotune_gemm_backends` can be a small win for compiled ConvMixerFoldLn `k24` train on H100 (**~+0.7%** total in this run).
 - When expanding autotune backend sets, watch for verbose autotune logs/overhead; steady-state timing here still improved, but compile-time noise can get noisy.
+
+### 2026-01-30_100609 agent4 try25 inductor_epilogue_fusion_off_base_convmixer (f3def81)
+- Disabling Inductor `epilogue_fusion` does **not** generalize as a win: for **base** ConvMixerBlock at `k24` train it was ~0% and slightly slower (`0.999x`).
+- For compiler-knob experiments, printing the knob default + running A/B in the same Modal job remains essential; here it confirmed `epilogue_fusion` was real and defaulted `True`.
