@@ -196,3 +196,8 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_101814 agent3 try25 inductor_layout_opt_off_convmixer (879697d)
 - On Modal’s `torch 2.10.0+cu128`, `torch._inductor.config.layout_opt` is not exposed; attempting to patch it raises an error.
 - If the knob can’t be applied, A/B timing deltas must be treated as noise (invalid performance attribution).
+
+### 2026-01-30_101928 agent4 try26 compile_convmixer_addcmul (b63a7a4)
+- For compiled ConvMixer at k24 train shapes, rewriting LN-affine + residual `mul+add` to `torch.addcmul` can be a real win (~**+3%** total fwd+bwd here), driven mostly by backward.
+- Even under `torch.compile(mode="max-autotune")`, seemingly “minor” pointwise op selection can move end-to-end latency.
+- Keep A/B in one Modal run and gate with output + grad checks; bf16 drift tolerances used here stayed comfortably within bounds.
