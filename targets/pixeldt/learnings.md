@@ -229,3 +229,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_110459 agent4 try30 addcmul_foldln_ln_affine_residual_addcmul_convmixer (31192f1)
 - For ConvMixerFoldLnAffine + residual-`addcmul`, rewriting the folded LN-affine `mul+add` to `torch.addcmul` is a small regression (~-0.23% here); `x_norm * scale + shift` already lowers well.
 - `torch.addcmul` is not a universally “more fusible” replacement for pointwise `mul+add`; re-benchmark per graph variant (even within the same block).
+
+### 2026-01-30_110905 agent3 try29 compile_convmixer_residual_addcmul (9203ebd)
+- For compiled Hourglass **ConvMixer** at `k24` train (bf16, B=104, D=1024) on H100, rewriting **only** residual `x + gate*h` to `torch.addcmul(x, h, gate)` is a real win (~**1.039x** total fwd+bwd), driven mostly by backward.
+- The residual `addcmul` win does **not** require also rewriting AdaLN modulation `h*(1+g)+b` (i.e., residual-only captures most/all of the gain here).
