@@ -221,3 +221,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-30_105257 agent4 try29 addcmul_residual_foldln_convmixer (b108dba)
 - For ConvMixerFoldLn, rewriting only the **residual** `x + gate*h` to `torch.addcmul` can be a real **~3%** end-to-end (fwd+bwd) win on H100.
 - `torch.addcmul` benefits can show up primarily in **backward** even when forward is flat; keep reporting total.
+
+### 2026-01-30_105727 agent3 try28 foldln_residual_addcmul_convmixer (ac6a9a4)
+- For compiled ConvMixerFoldLnAffine at sheet-mode `k24` train on H100, rewriting the **residual updates** to `torch.addcmul(x, h, gate)` is a real win here (~`+3%` total fwd+bwd; `1.0296x`), driven mostly by backward.
+- `addcmul` is not “always better” for every mul+add site (post-LN scale/shift can regress), so isolate **which** mul+add you rewrite (residual vs post-LN) when A/B’ing.
