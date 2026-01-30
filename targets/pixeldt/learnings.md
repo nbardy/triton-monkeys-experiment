@@ -172,3 +172,7 @@ Appends are extracted from attempt notes under `## Global learnings`.
 ### 2026-01-29_193007 agent4 try21 triton_cudagraph_trees_convmixer (bd4e1eb)
 - On torch `2.10.0+cu128` (Modal H100), `torch._inductor.config.triton.cudagraph_trees` is **already True by default** for this ConvMixer compile path.
 - For ConvMixerFoldLnAffine k24 train, turning `triton.cudagraph_trees` **off** is a small regression (~**0.5%**), so keep it enabled (even though it’s low-leverage here).
+
+### 2026-01-30_094129 agent4 try23 inductor_gemm_backends_token_mixer (d2c439a)
+- For TokenMixerFoldLnAffine at **k3 train**, forcing `max_autotune_gemm_backends="ATEN"` is a **~3.8% regression**; keep the default backend set.
+- This block includes multiple **small GEMMs** (e.g., AdaLN projections, token-mix 9×9 path) where non-ATEN choices can be competitive; removing them can hurt even when big GEMMs still favor cuBLAS.
